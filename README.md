@@ -36,10 +36,10 @@ combinaciones y envolventes y se compara con CYPE. Incluye un asistente con
 Claude que consulta el modelo con herramientas y responde dudas normativas.
 
 ```bash
-python web/build.py   # arma web/dist: index.html + motor.json (código de src/) + ejemplo Galpón Diego
+python web/build.py   # arma web/dist: index.html + motor.json (código de src/) + ejemplo + Pyodide en dist/py
 ```
 
-`web/dist` se publica como artifact de Claude. La lógica que la página llama
+`web/dist` se publica como artifact de Claude. Pyodide viaja dentro de `dist/py` (se descarga una vez de las releases de GitHub a `web/.pyodide`), porque la página de Claude no deja bajar archivos de otros sitios. La lógica que la página llama
 está en `motor_cirsoc/web.py` y se prueba en `tests/test_web.py`. El IFC se lee
 con un lector STEP propio en Python puro (`importadores/ifc_step.py`), sin
 ifcopenshell, para que corra igual en el escritorio y en el navegador.

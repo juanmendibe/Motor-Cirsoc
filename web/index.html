@@ -374,10 +374,10 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script src="py/pyodide.js"></script>
 <script>
 {
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const PYODIDE = new URL("py/", location.href).href; // Pyodide 314.0.8 viaja con la página (web/build.py)
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = (v, d = 2) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("es-AR", {minimumFractionDigits: d, maximumFractionDigits: d});
