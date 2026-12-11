@@ -220,7 +220,7 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
           <label class="tipo"><input type="radio" name="tipo" value="edificio_hormigon"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M10 36V4h44v32M10 14h44M10 25h44M25 4v32M40 4v32" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Edificio de HºAº</b><small>Pórticos de hormigón armado con losas macizas</small></label>
         </div>
         <div class="campos">
-          <label class="campo">Localidad<select id="p-localidad"></select></label>
+          <label class="campo">Localidad<select id="p-localidad"><option>Córdoba (Capital)</option></select></label>
           <div data-solo="galpon_metalico" class="campos">
             <label class="campo">Luz entre columnas (m)<input type="number" step="0.5" min="5" max="40" id="g-luz" value="20"></label>
             <label class="campo">Largo del galpón (m)<input type="number" step="1" min="5" max="200" id="g-largo" value="40"></label>
@@ -234,7 +234,7 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
             <label class="campo">Cerramiento<select id="g-cerr"><option value="1">Cerrado</option><option value="0">Parcialmente cerrado</option></select></label>
           </div>
           <div data-solo="edificio_hormigon" class="campos" hidden>
-            <label class="campo">Destino<select id="e-uso"></select></label>
+            <label class="campo">Destino<select id="e-uso"><option>Vivienda</option></select></label>
             <label class="campo">Cantidad de pisos<input type="number" step="1" min="1" max="20" id="e-pisos" value="4"></label>
             <label class="campo">Altura de piso (m)<input type="number" step="0.05" min="2.4" max="6" id="e-hp" value="3"></label>
             <label class="campo">Luces en x (m, separadas por ;)<input type="text" id="e-lx" value="5; 5; 5"></label>
@@ -398,7 +398,8 @@ const FORMULAS = {1: "1,4D", 2: "1,2D + 1,6L + 0,5(Lr ó S ó R)", 3: "1,2D + 1,
 const UNID = {N: "kN", Vy: "kN", Vz: "kN", Mt: "kN·m", My: "kN·m", Mz: "kN·m"};
 
 /* ---------- motor (Pyodide) ---------- */
-function estadoMotor(t, cls) { $("#r-motor").textContent = t; $("#r-punto").className = "punto " + (cls || ""); }
+function estadoMotor(t, cls) { $("#r-motor").textContent = t; $("#r-punto").className = "punto " + (cls || "");
+  if (P.pendiente && !cls) $("#msg-proy").innerHTML = `<span class="cargando"></span> ${esc(t)} La propuesta sale sola cuando termine (la primera vez tarda hasta un minuto).`; }
 async function iniciarMotor() {
   try {
     estadoMotor("Descargando Python…");
@@ -414,8 +415,10 @@ async function iniciarMotor() {
     S.py = py; S.web = py.globals.get("web"); S.version = codigo.version;
     estadoMotor("Listo · " + codigo.version, "ok");
     actualizarArchivos(); cargarOpciones();
+    if (P.pendiente) { P.pendiente = false; $("#f-proy").requestSubmit(); }
   } catch (e) {
-    console.error(e); estadoMotor("No se pudo cargar", "bad");
+    console.error(e); estadoMotor("No se pudo cargar", "bad"); P.pendiente = false;
+    $("#msg-proy").textContent = "No se pudo cargar el motor de cálculo: " + (e.message || e) + ". Probá recargar la página; si sigue igual, avisame este mensaje.";
     $("#msg-import").textContent = "No se pudo cargar el motor de cálculo: " + (e.message || e) + ". Probá recargar la página.";
   }
 }
@@ -786,7 +789,7 @@ function ponerDatos(d) {
 }
 function correrPredim(datos) { return JSON.parse(S.web.predimensionar(JSON.stringify(datos))); }
 $("#f-proy").addEventListener("submit", async e => {
-  e.preventDefault(); if (!S.web) { $("#msg-proy").textContent = "Esperá a que cargue el motor de cálculo."; return; }
+  e.preventDefault(); if (!S.web) { if ($("#r-punto").classList.contains("bad")) return; P.pendiente = true; estadoMotor($("#r-motor").textContent); return; }
   $("#msg-proy").innerHTML = '<span class="cargando"></span> Calculando acciones y alternativas…'; await pausa();
   try { const d = datosProyecto(); P.res = correrPredim(d); P.datos = d; $("#msg-proy").textContent = ""; mostrarPropuesta(); renderChips();
     try { localStorage.setItem("cirsoc-proyecto", JSON.stringify(d)); } catch {}
@@ -897,8 +900,9 @@ function dibujarPropuesta() {
 }
 function cargarOpciones() {
   const o = JSON.parse(S.web.opciones_diseno());
-  $("#p-localidad").innerHTML = o.localidades.map(l => `<option>${esc(l)}</option>`).join("");
-  $("#e-uso").innerHTML = o.usos.map(l => `<option>${esc(l)}</option>`).join("");
+  const loc = $("#p-localidad").value; $("#p-localidad").innerHTML = o.localidades.map(l => `<option>${esc(l)}</option>`).join(""); if (o.localidades.includes(loc)) $("#p-localidad").value = loc;
+  const uso = $("#e-uso").value; $("#e-uso").innerHTML = o.usos.map(l => `<option>${esc(l)}</option>`).join(""); if (o.usos.includes(uso)) $("#e-uso").value = uso;
+  if (P.pendiente) return; // el usuario ya completó el formulario mientras cargaba
   try { const d = JSON.parse(localStorage.getItem("cirsoc-proyecto") || "null"); if (d) ponerDatos(d); } catch {}
 }
 
