@@ -10,3 +10,5 @@ dist/
 !tests/datos/**/*.json
 *.xlsx
 ~$*
+web/dist/
+web/.pyodide/
