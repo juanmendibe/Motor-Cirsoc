@@ -62,3 +62,32 @@ def test_edificio_tablas_201():
 def test_web_predimensionar():
     r = json.loads(web.predimensionar(json.dumps({"tipo": "edificio_hormigon", "uso": "Oficinas", "pisos": 2})))
     assert r["acciones"][0]["valor"] == 2.5
+
+
+def test_galpon_parametros_nuevos():
+    from motor_cirsoc.diseno import galpon as g
+
+    base = g.predimensionar(g.DatosGalpon())
+    assert base["propuesta"]["fundacion"]["B"] > 0
+    assert base["propuesta"]["fundacion"]["tension_servicio"] <= 150
+    r = g.predimensionar(g.DatosGalpon(destino="Polideportivo / salón de reunión", cerrado=False, carga_colgada=0.15, separacion_fija=6))
+    assert r["acciones"][0]["valor"] == "III"  # categoría por destino (102-2025 Tabla 1.14-1)
+    assert abs(r["geometria"]["separacion_porticos"] - 40 / 7) < 1e-9
+    assert r["propuesta"]["kg_m2"] > base["propuesta"]["kg_m2"]  # más viento interno y más carga
+    assert any(d["titulo"] == "Cerramiento" for d in r["disposiciones"])
+
+
+def test_edificio_parametros_nuevos():
+    from motor_cirsoc.diseno import edificio as e
+
+    assert e._reduccion(2.0, 5, 4, 3, True) == 1.0  # KLL·At < 37
+    assert abs(e._reduccion(2.0, 100, 4, 3, True) - (0.25 + 4.57 / 20)) < 1e-9
+    assert e._reduccion(2.0, 10000, 4, 3, True) == 0.4
+    assert e._reduccion(6.0, 100, 4, 3, False) == 0.8  # art. 4.7.3
+    base = e.predimensionar(e.DatosEdificio())
+    r = e.predimensionar(e.DatosEdificio(voladizo=1.5, azotea="Terraza jardín", tanque_litros=5000, zona_sismica=2, q_adm=100))
+    tipos = {c["tipo"] for c in r["propuesta"]["columnas"]}
+    assert "borde con balcón" in tipos
+    assert r["propuesta"]["losa"]["espesor"] >= 0.15 * (0.4 + 420 / 700) - 1e-9  # voladizo l/10
+    assert r["emplazamiento"]["zona_sismica"] == 2
+    assert max(c["zapata_B"] for c in r["propuesta"]["columnas"]) > max(c["zapata_B"] for c in base["propuesta"]["columnas"])

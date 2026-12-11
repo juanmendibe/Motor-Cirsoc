@@ -30,22 +30,51 @@ CITA_SERV = Cita("CIRSOC 102-2025", "Apéndice B, art. B.4.2", "0,6D + 0,6W; D +
 CITA_FLECHAS = Cita("CIRSOC 301-2018", "Tabla L.3.1", "edificios industriales")
 
 
+# destino -> (categoría de riesgo sugerida, descripción de 102-2025 Tabla 1.14-1)
+DESTINOS = {
+    "Depósito / logística": ("II", "uso general"),
+    "Industria / taller": ("II", "uso general (si maneja sustancias peligrosas puede ser III o IV)"),
+    "Agropecuario (galpón rural, tinglado)": ("I", "bajo riesgo para la vida humana: instalaciones agrícolas"),
+    "Comercio / supermercado": ("II", "uso general (III si reúne más de 300 personas en un área)"),
+    "Polideportivo / salón de reunión": ("III", "más de 300 personas reunidas en un área"),
+    "Instalación esencial (bomberos, hospital, emergencias)": ("IV", "instalaciones esenciales"),
+}
+CITA_CATEGORIA = Cita("CIRSOC 102-2025", "Tabla 1.14-1", "categoría de riesgo según uso u ocupación")
+ACEROS = {235.0: "F-24 (Fy 235 MPa)", 355.0: "F-36 (Fy 355 MPa)"}
+FY_CORREAS = 235.0  # MPa, chapa de las correas conformadas (el acero elegido es el de los pórticos)
+GAMMA_SUELO = 18.0  # kN/m3, relleno sobre la zapata (criterio)
+GAMMA_HO = 24.0  # kN/m3, hormigón simple / armado de fundación (101-2025 Tabla 3.1: 24-25)
+
+
 @dataclass
 class DatosGalpon:
     localidad: str = "Córdoba (Capital)"
+    destino: str = "Depósito / logística"
     luz: float = 20.0  # m (entre ejes de columnas)
     largo: float = 40.0  # m
     altura_alero: float = 6.0  # m
     pendiente: float = 10.0  # %
     exposicion: str = "C"
-    categoria_riesgo: str = "II"
+    categoria_riesgo: str = "auto"  # "auto" = la que sugiere el destino; o I, II, III, IV
     peso_cubierta: float = 0.10  # kN/m² (chapa + aislación + fijaciones)
+    carga_colgada: float = 0.0  # kN/m² (instalaciones, luminarias, paneles solares, cielorraso)
     peso_cerramiento: float = 0.10  # kN/m² (no cargado al pórtico: va por largueros a columnas)
     sep_correas_max: float = 1.5  # m (lo fija la chapa)
+    separacion_fija: float = 0.0  # m; 0 = el programa elige la más liviana
     bases: str = "articuladas"  # o "empotradas"
     acero_fy: float = 235.0  # MPa (F-24)
-    cerrado: bool = True
+    cerrado: bool = True  # False = parcialmente cerrado (portones grandes que pueden quedar abiertos)
+    q_adm: float = 150.0  # kPa, tensión admisible del suelo
+    prof_fundacion: float = 1.2  # m, profundidad de apoyo de las bases
     separaciones: list[float] = field(default_factory=lambda: [5.0, 6.0, 7.0, 7.5, 8.0, 9.0, 10.0])
+
+    def categoria(self) -> str:
+        if self.categoria_riesgo in ("I", "II", "III", "IV"):
+            return self.categoria_riesgo
+        return DESTINOS.get(self.destino, ("II",))[0]
+
+    def peso_permanente(self) -> float:
+        return self.peso_cubierta + self.carga_colgada
 
 
 def _rnd(x, n=3):
@@ -56,7 +85,7 @@ def _rnd(x, n=3):
 
 
 def acciones(d: DatosGalpon) -> dict:
-    emp = emplazamiento(d.localidad, d.categoria_riesgo)
+    emp = emplazamiento(d.localidad, d.categoria())
     theta = math.atan(d.pendiente / 100)
     f = d.luz / 2 * d.pendiente / 100
     h_media = d.altura_alero + f / 2
@@ -99,9 +128,9 @@ def _cp_cubierta_transversal(theta_deg: float, h: float, L: float) -> tuple[floa
 def correas(d: DatosGalpon, s: float, a: float, acc: dict, peso_propio_extra: float = 0.0) -> dict:
     """Correa simplemente apoyada de luz s, separación a (m sobre el faldón)."""
     theta = acc["theta"]
-    Fy = d.acero_fy
+    Fy = FY_CORREAS
     At = s * a
-    Lr = C.Lr_cubierta_liviana(At, d.pendiente) if d.peso_cubierta + 0.05 <= 0.5 else C.Lr_cubierta_pesada(At, d.pendiente)
+    Lr = C.Lr_cubierta_liviana(At, d.pendiente) if d.peso_permanente() + 0.05 <= 0.5 else C.Lr_cubierta_pesada(At, d.pendiente)
     S = acc["nieve"]
     qh = acc["qh"]
     GCp_cc = -1.0  # componentes y revestimientos, zona interior de cubierta (aprox.)
@@ -109,13 +138,13 @@ def correas(d: DatosGalpon, s: float, a: float, acc: dict, peso_propio_extra: fl
     w_succion = qh * (GCp_cc - GCpi)  # kN/m² (negativo: hacia afuera)
     elegido = None
     for p in catalogo_c():
-        D = d.peso_cubierta * a + p.peso * 9.81 / 1000  # kN/m de correa (sobre el faldón)
+        D = d.peso_permanente() * a + p.peso * 9.81 / 1000  # kN/m de correa (sobre el faldón)
         Dn = D * math.cos(theta)  # componente normal al faldón
         Lr_n = Lr * a * math.cos(theta) ** 2  # Lr por proyección horizontal, llevado al faldón
         S_n = S * a * math.cos(theta) ** 2
         W_n = w_succion * a
         wu_grav = max(1.4 * Dn, 1.2 * Dn + 1.6 * max(Lr_n, S_n))
-        wu_lev = 0.9 * Dn + 1.0 * W_n  # negativo = levantamiento
+        wu_lev = 0.9 * (d.peso_cubierta * a + p.peso * 9.81 / 1000) * math.cos(theta) + 1.0 * W_n  # sin cargas colgadas (pueden faltar)  # negativo = levantamiento
         Mu_g = wu_grav * s**2 / 8
         Mu_l = abs(min(wu_lev, 0.0)) * s**2 / 8
         phiMg = 0.9 * 0.85 * Fy * p.Sx / 1000  # sección efectiva ≈ 85 % de la bruta
@@ -162,13 +191,16 @@ def _casos(d: DatosGalpon, acc: dict, s: float, p: Portico, col: Perfil, din: Pe
     theta = acc["theta"]
     c = math.cos(theta)
     At = s * d.luz / 2
-    Lr = C.Lr_cubierta_liviana(At, d.pendiente) if d.peso_cubierta + peso_correas_m2 <= 0.5 else C.Lr_cubierta_pesada(At, d.pendiente)
+    Lr = C.Lr_cubierta_liviana(At, d.pendiente) if d.peso_permanente() + peso_correas_m2 <= 0.5 else C.Lr_cubierta_pesada(At, d.pendiente)
     S = acc["nieve"]
     casos: dict[str, dict[int, tuple[float, float]]] = {}
     # D: cubierta + correas (por m² de faldón) + peso propio del pórtico
     g_din = (d.peso_cubierta + peso_correas_m2) * s + din.peso * 9.81 / 1000  # kN/m de dintel
     g_col = col.peso * 9.81 / 1000
     casos["D"] = {0: _local(p, 0, 0, -g_col), 3: _local(p, 3, 0, -g_col), 1: _local(p, 1, 0, -g_din), 2: _local(p, 2, 0, -g_din)}
+    if d.carga_colgada > 0:  # permanente que puede no estar: no se cuenta en 0,9D + 1,0W
+        gc = d.carga_colgada * s
+        casos["Dc"] = {1: _local(p, 1, 0, -gc), 2: _local(p, 2, 0, -gc)}
     # Lr y S: por m² de proyección horizontal -> por m de dintel: × cos θ
     casos["Lr"] = {1: _local(p, 1, 0, -Lr * s * c), 2: _local(p, 2, 0, -Lr * s * c)}
     casos["S"] = {1: _local(p, 1, 0, -S * s * c), 2: _local(p, 2, 0, -S * s * c)}
@@ -198,12 +230,16 @@ def _casos(d: DatosGalpon, acc: dict, s: float, p: Portico, col: Perfil, din: Pe
 
 def _combinaciones(casos: list[str]) -> list[tuple[str, dict[str, float]]]:
     W = [c for c in casos if c.startswith("W")]
-    out = [("1,4D", {"D": 1.4}), ("1,2D + 1,6Lr", {"D": 1.2, "Lr": 1.6}), ("1,2D + 1,6S", {"D": 1.2, "S": 1.6})]
+    hay_dc = "Dc" in casos
+
+    def D(f, con_colgada=True):
+        return {"D": f, **({"Dc": f} if hay_dc and con_colgada else {})}
+    out = [("1,4D", D(1.4)), ("1,2D + 1,6Lr", {**D(1.2), "Lr": 1.6}), ("1,2D + 1,6S", {**D(1.2), "S": 1.6})]
     for w in W:
         out += [
-            (f"1,2D + 1,6Lr + 0,5W ({w})", {"D": 1.2, "Lr": 1.6, w: 0.5}),
-            (f"1,2D + 1,0W + 0,5Lr ({w})", {"D": 1.2, w: 1.0, "Lr": 0.5}),
-            (f"0,9D + 1,0W ({w})", {"D": 0.9, w: 1.0}),
+            (f"1,2D + 1,6Lr + 0,5W ({w})", {**D(1.2), "Lr": 1.6, w: 0.5}),
+            (f"1,2D + 1,0W + 0,5Lr ({w})", {**D(1.2), w: 1.0, "Lr": 0.5}),
+            (f"0,9D + 1,0W ({w})", {**D(0.9, False), w: 1.0}),
         ]
     return out
 
@@ -237,7 +273,8 @@ def analizar_portico(d: DatosGalpon, acc: dict, s: float, col: Perfil, din: Perf
     # servicio: desplazamiento lateral del alero con 0,6W; flecha en cumbrera con D + 0,75(Lr ó S) y con Lr
     dx = max(abs(0.6 * res[c].desplazamientos[1][0]) for c in casos if c.startswith("W"))
     dy_var = abs(res["Lr"].desplazamientos[2][1])
-    dy_tot = max(abs(res["D"].desplazamientos[2][1] + 0.75 * res[x].desplazamientos[2][1]) for x in ("Lr", "S"))
+    dDc = res["Dc"].desplazamientos[2][1] if "Dc" in res else 0.0
+    dy_tot = max(abs(res["D"].desplazamientos[2][1] + dDc + 0.75 * res[x].desplazamientos[2][1]) for x in ("Lr", "S"))
     serv = {
         "desplazamiento_alero": dx, "limite_alero": H / 150,
         "flecha_cumbrera_Lr": dy_var, "limite_Lr": L / 180,
@@ -253,6 +290,9 @@ def analizar_portico(d: DatosGalpon, acc: dict, s: float, col: Perfil, din: Perf
                 reacciones["compresion"] = (Ry, nombre)
             if "levantamiento" not in reacciones or Ry < reacciones["levantamiento"][0]:
                 reacciones["levantamiento"] = (Ry, nombre)
+    dc = (lambda n: res["Dc"].reacciones[n][1]) if "Dc" in res else (lambda n: 0.0)
+    reacciones["servicio"] = (max(res["D"].reacciones[n][1] + dc(n) + max(res["Lr"].reacciones[n][1], res["S"].reacciones[n][1]) for n in (0, 4)), "D + Lr ó S (servicio)")
+    reacciones["H_servicio"] = (max(abs(res["D"].reacciones[n][0] + max(res["Lr"].reacciones[n][0], res["S"].reacciones[n][0], key=abs)) for n in (0, 4)), "D + Lr (servicio)")
     if reacciones["levantamiento"][0] > 0:
         del reacciones["levantamiento"]
     else:
@@ -284,6 +324,31 @@ def disenar_portico(d: DatosGalpon, acc: dict, s: float, peso_correas_m2: float,
     return mejor
 
 
+# --------------------------------------------------------------------------- fundaciones
+
+
+def base_aislada(d: DatosGalpon, reac: dict) -> dict:
+    """Zapata cuadrada centrada bajo cada columna: tensión de servicio ≤ q adm y peso propio contra el levantamiento."""
+    Ps = reac["servicio"][0]
+    T = reac.get("levantamiento", (0.0, ""))[0]
+    Df = max(d.prof_fundacion, 0.6)
+    h = 0.40 if Df >= 0.8 else 0.30
+    B = 0.80
+    while True:
+        W = B * B * (h * GAMMA_HO + (Df - h) * GAMMA_SUELO)
+        q = (Ps + W) / (B * B)
+        if q <= d.q_adm and 0.9 * W >= T:
+            break
+        B = round(B + 0.05, 2)
+        if B > 6:
+            break
+    gobierna = "levantamiento por viento" if T > 0 and 0.9 * B * B * (h * GAMMA_HO + (Df - h) * GAMMA_SUELO) < T * 1.05 else "tensión en el suelo"
+    return {"B": B, "h": h, "Df": Df, "tension_servicio": q, "q_adm": d.q_adm, "peso_base_y_suelo": W,
+            "levantamiento": T, "resistencia_levantamiento": 0.9 * W, "gobierna": gobierna,
+            "H_servicio": reac["H_servicio"][0], "H_ultimo": reac["H"][0],
+            "volumen_hormigon": B * B * h}
+
+
 # --------------------------------------------------------------------------- conjunto
 
 
@@ -295,7 +360,8 @@ def predimensionar(d: DatosGalpon) -> dict:
     a = L_faldon / n_vanos
     n_correas = 2 * (n_vanos + 1) - 1  # una sola en cumbrera
     alternativas = []
-    tramos = sorted({max(1, round(d.largo / s_obj)) for s_obj in d.separaciones}, reverse=True)
+    objetivos = [d.separacion_fija] if d.separacion_fija > 0 else d.separaciones
+    tramos = sorted({max(1, round(d.largo / s_obj)) for s_obj in objetivos}, reverse=True)
     for n_tramos in tramos:
         s = d.largo / n_tramos
         cor = correas(d, s, a, acc)
@@ -318,18 +384,26 @@ def predimensionar(d: DatosGalpon) -> dict:
         })
     validas = [x for x in alternativas if "kg_m2" in x]
     if not validas:
-        raise ValueError("No se encontró una solución con los catálogos de perfiles: revisá luz, altura o cargas")
+        motivos = "; ".join(f"{x['separacion']:.2f} m: {x['error']}" for x in alternativas)
+        raise ValueError(f"No se encontró una solución con los catálogos de perfiles ({motivos}). Probá con menos separación entre pórticos, correas más juntas o menos luz.")
     opt = min(validas, key=lambda x: x["kg_m2"])
     cor, por = opt["_cor"], opt["_por"]
     an = por["analisis"]
     emp = acc["emplazamiento"]
     cp_bar, cp_sot, nota_cp = _cp_cubierta_transversal(math.degrees(theta), acc["h_media"], d.luz)
+    fund = base_aislada(d, an["reacciones"])
+    opt["_fund"] = fund
+    cat = d.categoria()
     resultado = {
         "tipo": "galpon_metalico",
         "datos": asdict(d),
         "emplazamiento": emp.dict(),
         "acciones": [
+            {"nombre": f"Categoría de riesgo ({d.destino})", "valor": cat, "unidad": "", "cita": CITA_CATEGORIA.dict(),
+             "nota": "elegida en el formulario" if d.categoria_riesgo in ("I", "II", "III", "IV") else DESTINOS.get(d.destino, ("", ""))[1]},
             {"nombre": "Cubierta (D)", "valor": d.peso_cubierta, "unidad": "kN/m²", "cita": Cita("CIRSOC 101-2025", "Tabla 3.1", "chapa, aislación y fijaciones: dato del proyecto").dict()},
+            *([{"nombre": "Cargas colgadas (D)", "valor": d.carga_colgada, "unidad": "kN/m²", "cita": Cita("CIRSOC 101-2025", "art. 3.1", "instalaciones fijas: dato del proyecto").dict(),
+                "nota": "no se cuentan en 0,9D + 1,0W porque pueden no estar"}] if d.carga_colgada > 0 else []),
             {"nombre": "Sobrecarga de mantenimiento Lr (pórtico)", "valor": an["Lr_portico"], "unidad": "kN/m²", "cita": C.CITA_LR_LIV.dict()},
             {"nombre": "Sobrecarga de mantenimiento Lr (correa)", "valor": cor["Lr"], "unidad": "kN/m²", "cita": C.CITA_LR_LIV.dict()},
             {"nombre": "Nieve pf", "valor": acc["nieve"], "unidad": "kN/m²", "cita": C.CITA_NIEVE.dict()},
@@ -349,6 +423,7 @@ def predimensionar(d: DatosGalpon) -> dict:
             "verificacion_dintel": {"cociente": an["peor"]["dintel"][0], "combinacion": an["peor"]["dintel"][1], **{k: _rnd(v) for k, v in an["peor"]["dintel"][2].items()}},
             "servicio": {k: _rnd(v, 4) for k, v in an["servicio"].items()},
             "reacciones_base": {k: {"valor": _rnd(v[0], 2), "combinacion": v[1]} for k, v in an["reacciones"].items()},
+            "fundacion": {k: _rnd(v) for k, v in fund.items()},
             "kg_m2": opt["kg_m2"], "kg_total": opt["kg_correas"] + opt["kg_porticos"],
         },
         "alternativas": [{k: (_rnd(v, 2) if isinstance(v, float) else v) for k, v in x.items() if not k.startswith("_")} for x in alternativas],
@@ -358,11 +433,14 @@ def predimensionar(d: DatosGalpon) -> dict:
             "Columnas: longitud de pandeo en el plano 2,0·H con bases articuladas (1,2·H empotradas); fuera del plano y para pandeo lateral, H/2 (puntal o riostra a media altura).",
             "Dinteles: fuera del plano y pandeo lateral, 2 veces la separación de correas (riostras de ala inferior cada dos correas).",
             "Correas simplemente apoyadas; sección efectiva ≈ 85 % de la bruta con cargas gravitatorias y 60 % con levantamiento (tensores a los tercios). Succión de componentes y revestimientos (GCp) = -1,0, zona interior.",
-            "Viento: procedimiento direccional del SPRFV (102-2025 Cap. 2), viento normal y paralelo a la cumbrera, (GCpi) ±0,18. Ke = 1, Kzt = 1, Kd = 0,85.",
+            f"Viento: procedimiento direccional del SPRFV (102-2025 Cap. 2), viento normal y paralelo a la cumbrera, (GCpi) ±{0.18 if d.cerrado else 0.55:.2f} ({'cerrado' if d.cerrado else 'parcialmente cerrado'}). Ke = 1, Kzt = 1 (terreno llano), Kd = 0,85.",
+            f"Bases: zapata cuadrada centrada a {fund['Df']:.2f} m, hormigón 24 kN/m³ y relleno 18 kN/m³; servicio D + Lr ó S; levantamiento resistido con 0,9 del peso de base y suelo." + (" Con bases empotradas falta sumar el momento: tomarla como mínima." if d.bases == "empotradas" else ""),
             "Combinaciones de 101-2025 art. 2.3.2 con W de nivel último (1,0W).",
         ],
         "citas_acero": {k: v.dict() for k, v in CITAS_ACERO.items()},
-        "avisos": emp.avisos + ([] if math.degrees(theta) < 10 else ["Pendiente ≥ 10°: revisar también el caso de presión positiva en el faldón a barlovento (Figura 2.4-1)."]),
+        "avisos": emp.avisos + ([] if math.degrees(theta) < 10 else ["Pendiente ≥ 10°: revisar también el caso de presión positiva en el faldón a barlovento (Figura 2.4-1)."])
+                  + (["Kzt = 1: si el galpón está en una loma, escarpa o cresta, el viento aumenta (102-2025 art. 1.8): avisame y lo ajustamos."] if d.exposicion in ("C", "D") else [])
+                  + ([f"Separación pedida {d.separacion_fija:g} m: se usó {opt['separacion']:.2f} m para dividir el largo en paños iguales, sin comparar otras."] if d.separacion_fija > 0 else []),
     }
     return resultado
 
@@ -392,6 +470,17 @@ def disposiciones(d: DatosGalpon, acc: dict, opt: dict) -> list[dict]:
         {"titulo": "Deformaciones", "texto": "Desplazamiento del alero con viento ≤ H/150; flecha de cubierta flexible ≤ L/150 total y ≤ L/180 por sobrecarga.", "cita": CITA_FLECHAS.dict()},
         {"titulo": "Bases", "texto": ("Bases articuladas: fundaciones más chicas, a cambio de pórticos algo más pesados. Probá «empotradas» si el suelo es bueno y querés bajar el peso del acero." if d.bases == "articuladas" else "Bases empotradas: pórtico más liviano y rígido, pero la fundación toma momento."), "cita": CRITERIO.dict()},
     ]
+    fund = opt.get("_fund")
+    if fund:
+        txt = (f"Zapatas de {fund['B']:.2f} × {fund['B']:.2f} m y {fund['h'] * 100:.0f} cm de altura a {fund['Df']:.2f} m de profundidad "
+               f"(tensión de servicio {fund['tension_servicio']:.0f} kPa ≤ {d.q_adm:g} kPa). Gobierna {fund['gobierna']}.")
+        if fund["levantamiento"] > 0:
+            txt += f" Levantamiento {fund['levantamiento']:.1f} kN contra {fund['resistencia_levantamiento']:.1f} kN de peso (×0,9): anclajes de la placa base dimensionados a esa tracción."
+        out.append({"titulo": "Fundaciones", "texto": txt, "cita": CRITERIO.dict()})
+        if d.bases == "articuladas":
+            out.append({"titulo": "Empuje horizontal", "texto": f"Cada base recibe ≈ {fund['H_servicio']:.1f} kN horizontales en servicio ({fund['H_ultimo']:.1f} kN últimos). Conviene un tensor o viga de atado bajo el piso entre las dos bases del pórtico, o verificar el empuje pasivo del suelo.", "cita": CRITERIO.dict()})
+    if not d.cerrado:
+        out.append({"titulo": "Cerramiento", "texto": "Parcialmente cerrado: la presión interna (±0,55) casi triplica la de un edificio cerrado. Si los portones pueden diseñarse para el viento y quedar cerrados en tormenta, el edificio pasa a cerrado (±0,18) y la estructura se aliviana.", "cita": C.CITA_GCPI.dict()})
     zona = acc["emplazamiento"].zona_sismica
     if zona:
         out.append({"titulo": "Sismo", "texto": f"Zona sísmica {zona}: en naves livianas de acero suele gobernar el viento, pero hay que verificar el sismo (103-I-2018) y los requisitos de ductilidad de 103-IV para el sistema elegido.", "cita": Cita("INPRES-CIRSOC 103 Parte I-2018", "y Parte IV-2005").dict()})

@@ -88,5 +88,16 @@ def catalogo_ipe() -> list[Perfil]:
     return [ipe(h) for h in IPE_DIM]
 
 
+def doble(p: Perfil) -> Perfil:
+    """Dos perfiles C enfrentados formando un cajón (soldados o unidos por los labios)."""
+    from dataclasses import replace
+
+    return replace(p, nombre="2 " + p.nombre, tipo="2C", A=2 * p.A, Ix=2 * p.Ix, Sx=2 * p.Sx, Zx=2 * p.Zx, peso=2 * p.peso,
+                   ry=p.ry * 1.6)  # el cajón es mucho más estable lateralmente (aprox.)
+
+
 def catalogo_c() -> list[Perfil]:
-    return sorted((perfil_c(*d) for d in C_DIM), key=lambda p: p.peso)
+    """C simples y, para luces grandes, dobles C en cajón; ordenados por peso."""
+    simples = [perfil_c(*d) for d in C_DIM]
+    dobles = [doble(p) for p in simples if p.h >= 15]
+    return sorted(simples + dobles, key=lambda p: p.peso)

@@ -145,6 +145,9 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
 .campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
 .campos>label:first-child{grid-column:1/-1}
 .campos>.campos{grid-column:1/-1}
+.campos>.sep{grid-column:1/-1;margin:10px 0 -2px;font-size:13px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:4px}
+.campos>.ancho{grid-column:1/-1}
+.campos>.campo{display:flex;flex-direction:column;gap:4px}.campos>.campo>input,.campos>.campo>select{margin-top:auto}
 .campos input[type=number],.campos select,.campos input[type=text]{width:100%}
 .vacia-proy{border:2px dashed var(--line);border-radius:14px;padding:28px}
 .titular{font:700 clamp(24px,2.6vw,34px)/1.1 "Barlow Condensed",sans-serif;text-wrap:balance}
@@ -222,27 +225,51 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
         <div class="campos">
           <label class="campo">Localidad<select id="p-localidad"><option>Córdoba (Capital)</option></select></label>
           <div data-solo="galpon_metalico" class="campos">
+            <h4 class="sep">Uso</h4>
+            <label class="campo ancho">Destino<select id="g-dest"><option>Depósito / logística</option></select></label>
+            <label class="campo">Categoría de riesgo<select id="g-cat"><option value="auto" selected>Según el destino</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>
+            <label class="campo">Cerramiento<select id="g-cerr"><option value="1">Cerrado</option><option value="0">Parcialmente cerrado (portones abiertos)</option></select></label>
+            <h4 class="sep">Geometría</h4>
             <label class="campo">Luz entre columnas (m)<input type="number" step="0.5" min="5" max="40" id="g-luz" value="20"></label>
             <label class="campo">Largo del galpón (m)<input type="number" step="1" min="5" max="200" id="g-largo" value="40"></label>
             <label class="campo">Altura al alero (m)<input type="number" step="0.25" min="2.5" max="15" id="g-alero" value="6"></label>
             <label class="campo">Pendiente de cubierta (%)<input type="number" step="1" min="3" max="60" id="g-pend" value="10"></label>
-            <label class="campo">Bases de columnas<select id="g-bases"><option value="articuladas">Articuladas</option><option value="empotradas">Empotradas</option></select></label>
-            <label class="campo">Peso de la cubierta (kN/m²)<input type="number" step="0.01" min="0.03" max="1" id="g-cub" value="0.10"></label>
+            <label class="campo">Separación de pórticos (m, 0 = automática)<input type="number" step="0.5" min="0" max="12" id="g-sepf" value="0" title="0 = el programa elige la más liviana"></label>
             <label class="campo">Separación máx. de correas (m)<input type="number" step="0.1" min="0.8" max="2.5" id="g-sepc" value="1.5"></label>
+            <h4 class="sep">Cargas</h4>
+            <label class="campo">Peso de la cubierta (kN/m²)<input type="number" step="0.01" min="0.03" max="1" id="g-cub" value="0.10"></label>
+            <label class="campo">Instalaciones colgadas (kN/m²)<input type="number" step="0.05" min="0" max="2" id="g-colg" value="0"></label>
             <label class="campo">Exposición al viento<select id="g-expo"><option value="B">B: urbana o suburbana</option><option value="C" selected>C: campo abierto</option><option value="D">D: costas, lagos</option></select></label>
-            <label class="campo">Categoría de riesgo<select id="g-cat"><option>I</option><option selected>II</option><option>III</option><option>IV</option></select></label>
-            <label class="campo">Cerramiento<select id="g-cerr"><option value="1">Cerrado</option><option value="0">Parcialmente cerrado</option></select></label>
+            <h4 class="sep">Materiales y fundación</h4>
+            <label class="campo">Acero de pórticos<select id="g-fy"><option value="235">F-24 (Fy 235)</option><option value="355">F-36 (Fy 355)</option></select></label>
+            <label class="campo">Bases de columnas<select id="g-bases"><option value="articuladas">Articuladas</option><option value="empotradas">Empotradas</option></select></label>
+            <label class="campo">Tensión admisible del suelo (kPa)<input type="number" step="10" min="30" max="1000" id="g-qadm" value="150"></label>
+            <label class="campo">Profundidad de bases (m)<input type="number" step="0.1" min="0.6" max="4" id="g-df" value="1.2"></label>
           </div>
           <div data-solo="edificio_hormigon" class="campos" hidden>
-            <label class="campo">Destino<select id="e-uso"><option>Vivienda</option></select></label>
-            <label class="campo">Cantidad de pisos<input type="number" step="1" min="1" max="20" id="e-pisos" value="4"></label>
+            <h4 class="sep">Uso</h4>
+            <label class="campo ancho">Destino de los pisos<select id="e-uso"><option>Vivienda</option></select></label>
+            <label class="campo">Azotea<select id="e-az"><option>Inaccesible</option></select></label>
+            <label class="campo">Tanque de reserva (litros)<input type="number" step="500" min="0" max="50000" id="e-tanque" value="0"></label>
+            <h4 class="sep">Geometría</h4>
+            <label class="campo">Niveles de losa (con azotea)<input type="number" step="1" min="1" max="20" id="e-pisos" value="4"></label>
             <label class="campo">Altura de piso (m)<input type="number" step="0.05" min="2.4" max="6" id="e-hp" value="3"></label>
+            <label class="campo">Altura de planta baja (m, 0 = igual)<input type="number" step="0.05" min="0" max="8" id="e-hpb" value="0"></label>
+            <label class="campo">Balcón al frente (m, 0 = sin balcón)<input type="number" step="0.1" min="0" max="3" id="e-vol" value="0"></label>
             <label class="campo">Luces en x (m, separadas por ;)<input type="text" id="e-lx" value="5; 5; 5"></label>
             <label class="campo">Luces en y (m, separadas por ;)<input type="text" id="e-ly" value="4,5; 4,5"></label>
-            <label class="campo">f'c del hormigón (MPa)<select id="e-fc"><option>20</option><option selected>25</option><option>30</option><option>35</option></select></label>
-            <label class="campo">Tensión admisible del suelo (kPa)<input type="number" step="10" min="30" max="1000" id="e-qadm" value="150"></label>
+            <h4 class="sep">Cargas</h4>
             <label class="campo">Terminaciones (kN/m²)<input type="number" step="0.1" min="0" max="5" id="e-term" value="1.5"></label>
             <label class="campo">Tabiques (kN/m²)<input type="number" step="0.05" min="0" max="5" id="e-tab" value="1.0"></label>
+            <label class="campo ancho">Cerramiento perimetral<select id="e-cerr"><option>Ladrillo hueco no portante, con revoque</option></select></label>
+            <label class="campo">Espesor del muro (cm)<input type="number" step="1" min="0" max="45" id="e-emuro" value="20"></label>
+            <label class="campo">Reducir sobrecarga en columnas<select id="e-red"><option value="1">Sí (art. 4.7)</option><option value="0">No</option></select></label>
+            <h4 class="sep">Materiales, sismo y suelo</h4>
+            <label class="campo">f'c del hormigón (MPa)<select id="e-fc"><option>20</option><option selected>25</option><option>30</option><option>35</option></select></label>
+            <label class="campo">Acero<select id="e-fy"><option value="420">ADN 420</option><option value="500">ADN 500</option></select></label>
+            <label class="campo">Zona sísmica<select id="e-zona"><option value="-1">Según el departamento</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+            <label class="campo">Tensión admisible del suelo (kPa)<input type="number" step="10" min="30" max="1000" id="e-qadm" value="150"></label>
+            <label class="campo">Profundidad de fundación (m)<input type="number" step="0.1" min="0.6" max="6" id="e-df" value="1.5"></label>
           </div>
         </div>
         <div class="fila" style="margin-top:16px"><button class="btn pri" id="b-proponer">Proponer estructura</button><span class="sub" id="msg-proy" role="status"></span></div>
@@ -779,20 +806,29 @@ const lista = id => $(id).value.split(/[;\s]+/).map(x => +x.replace(",", ".")).f
 function tipoProy() { return $("input[name=tipo]:checked").value; }
 function mostrarCamposTipo() { $$("[data-solo]").forEach(d => d.hidden = d.dataset.solo !== tipoProy()); }
 $$("input[name=tipo]").forEach(r => r.onchange = () => { mostrarCamposTipo(); renderChips(); });
+const CAMPOS = {  // parámetro del motor -> [campo, tipo]: n número, i entero, t texto, b sí/no, l lista, cm centímetros (el motor usa m)
+  galpon_metalico: {destino: ["#g-dest", "t"], categoria_riesgo: ["#g-cat", "t"], cerrado: ["#g-cerr", "b"], luz: ["#g-luz", "n"], largo: ["#g-largo", "n"],
+    altura_alero: ["#g-alero", "n"], pendiente: ["#g-pend", "n"], separacion_fija: ["#g-sepf", "n"], sep_correas_max: ["#g-sepc", "n"], peso_cubierta: ["#g-cub", "n"],
+    carga_colgada: ["#g-colg", "n"], exposicion: ["#g-expo", "t"], acero_fy: ["#g-fy", "n"], bases: ["#g-bases", "t"], q_adm: ["#g-qadm", "n"], prof_fundacion: ["#g-df", "n"]},
+  edificio_hormigon: {uso: ["#e-uso", "t"], azotea: ["#e-az", "t"], tanque_litros: ["#e-tanque", "n"], pisos: ["#e-pisos", "i"], altura_piso: ["#e-hp", "n"], altura_pb: ["#e-hpb", "n"],
+    voladizo: ["#e-vol", "n"], luces_x: ["#e-lx", "l"], luces_y: ["#e-ly", "l"], terminaciones: ["#e-term", "n"], tabiques: ["#e-tab", "n"], cerramiento: ["#e-cerr", "t"],
+    espesor_muro: ["#e-emuro", "cm"], reducir_sobrecarga: ["#e-red", "b"], fc: ["#e-fc", "n"], fy: ["#e-fy", "n"], zona_sismica: ["#e-zona", "i"], q_adm: ["#e-qadm", "n"], prof_fundacion: ["#e-df", "n"]},
+};
 function datosProyecto() {
-  const t = tipoProy(), base = {tipo: t, localidad: $("#p-localidad").value};
-  if (t === "galpon_metalico") return {...base, luz: num("#g-luz"), largo: num("#g-largo"), altura_alero: num("#g-alero"), pendiente: num("#g-pend"), bases: $("#g-bases").value,
-    peso_cubierta: num("#g-cub"), sep_correas_max: num("#g-sepc"), exposicion: $("#g-expo").value, categoria_riesgo: $("#g-cat").value, cerrado: $("#g-cerr").value === "1"};
-  return {...base, uso: $("#e-uso").value, pisos: Math.round(num("#e-pisos")), altura_piso: num("#e-hp"), luces_x: lista("#e-lx"), luces_y: lista("#e-ly"), fc: num("#e-fc"),
-    q_adm: num("#e-qadm"), terminaciones: num("#e-term"), tabiques: num("#e-tab")};
+  const t = tipoProy(), d = {tipo: t, localidad: $("#p-localidad").value};
+  for (const [k, [id, ty]] of Object.entries(CAMPOS[t]))
+    d[k] = ty === "n" ? num(id) : ty === "i" ? Math.round(num(id)) : ty === "b" ? $(id).value === "1" : ty === "l" ? lista(id) : ty === "cm" ? num(id) / 100 : $(id).value;
+  return d;
 }
 function ponerDatos(d) {
-  const set = (id, v) => { if (v !== undefined && v !== null) $(id).value = Array.isArray(v) ? v.join("; ") : (typeof v === "boolean" ? (v ? "1" : "0") : v); };
   if (d.tipo) { $$("input[name=tipo]").forEach(r => r.checked = r.value === d.tipo); mostrarCamposTipo(); }
-  set("#p-localidad", d.localidad);
-  const m = {luz: "#g-luz", largo: "#g-largo", altura_alero: "#g-alero", pendiente: "#g-pend", bases: "#g-bases", peso_cubierta: "#g-cub", sep_correas_max: "#g-sepc", exposicion: "#g-expo", categoria_riesgo: "#g-cat", cerrado: "#g-cerr",
-    uso: "#e-uso", pisos: "#e-pisos", altura_piso: "#e-hp", luces_x: "#e-lx", luces_y: "#e-ly", fc: "#e-fc", q_adm: "#e-qadm", terminaciones: "#e-term", tabiques: "#e-tab"};
-  for (const [k, id] of Object.entries(m)) set(id, d[k]);
+  if (d.localidad) $("#p-localidad").value = d.localidad;
+  for (const [k, [id, ty]] of Object.entries(CAMPOS[tipoProy()])) {
+    const v = d[k]; if (v === undefined || v === null) continue;
+    const el = $(id); const txt = ty === "l" ? v.join("; ") : ty === "b" ? (v ? "1" : "0") : ty === "cm" ? String(Math.round(v * 100)) : String(v);
+    if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === txt)) continue;  // valor viejo que ya no existe
+    el.value = txt;
+  }
 }
 function correrPredim(datos) { return JSON.parse(S.web.predimensionar(JSON.stringify(datos))); }
 $("#f-proy").addEventListener("submit", async e => {
@@ -828,6 +864,11 @@ function mostrarPropuesta() {
       <tr><td><b>Correa ${esc(c.perfil.nombre)}</b><br>Flexión gravitatoria / levantamiento</td><td class="num">${fmt(c.Mu_gravitatorio, 2)} / ${fmt(c.Mu_levantamiento, 2)} kN·m</td><td class="num">${fmt(c.phiMn_gravitatorio, 2)} / ${fmt(c.phiMn_levantamiento, 2)}</td><td>${medidor(c.aprovechamiento)}<div class="sub">1,2D+1,6Lr · 0,9D+1,0W</div></td></tr>
       </tbody></table></div>
       <p class="sub">Reacciones por base: compresión ${fmt(p.reacciones_base.compresion?.valor, 1)} kN · horizontal ${fmt(p.reacciones_base.H?.valor, 1)} kN${p.reacciones_base.levantamiento ? ` · levantamiento ${fmt(p.reacciones_base.levantamiento.valor, 1)} kN (la fundación tiene que pesar más que eso)` : ""}.</p></div>`;
+    const F = p.fundacion;
+    if (F) h += `<div class="bloque"><h3>Bases</h3><div class="kpis"><div><b>${m2(F.B)} × ${m2(F.B)} m</b><span>zapata de ${fmt(F.h * 100, 0)} cm a ${m2(F.Df)} m · ${fmt(F.volumen_hormigon, 2)} m³ c/u</span></div>
+      <div><b>${fmt(F.tension_servicio, 0)} kPa</b><span>tensión de servicio (adm. ${fmt(F.q_adm, 0)} kPa)</span></div>
+      ${F.levantamiento > 0 ? `<div><b>${fmt(F.levantamiento, 1)} kN</b><span>levantamiento contra ${fmt(F.resistencia_levantamiento, 1)} kN de peso × 0,9</span></div>` : ""}</div>
+      <p class="sub">Gobierna ${esc(F.gobierna)}. Empuje horizontal por base ${fmt(F.H_servicio, 1)} kN en servicio.</p></div>`;
   } else {
     const p = R.propuesta, d = R.datos, cols = p.columnas;
     const vmax = [...p.vigas_x, ...p.vigas_y].reduce((a, v) => v.h > a.h ? v : a);
@@ -835,14 +876,17 @@ function mostrarPropuesta() {
     <p class="mut" style="margin-top:6px">${esc(R.emplazamiento.localidad)} · ${esc(d.uso)} · ${d.pisos} pisos de ${fmt(d.altura_piso, 2)} m · zona sísmica ${R.emplazamiento.zona_sismica ?? "?"} · f'c ${d.fc} MPa</p>
     <div class="lamina"><div class="fig2"><svg id="svg-prop" role="img" aria-label="Planta de estructura"></svg></div>
       <div class="pie"><span>Planta tipo</span><span>Luces x: ${esc(d.luces_x.join(" · "))} m</span><span>Luces y: ${esc(d.luces_y.join(" · "))} m</span></div></div>
-    <div class="kpis"><div><b>${fmt(p.hormigon_m3_m2, 3)} m³/m²</b><span>hormigón por m² de planta</span></div>${cols.map(c => `<div><b>${fmt(c.lado * 100, 0)}×${fmt(c.lado * 100, 0)}</b><span>columna ${esc(c.tipo)} (${c.cantidad}) · zapata ${fmt(c.zapata_B, 2)} m</span></div>`).join("")}</div>`;
+    <div class="kpis"><div><b>${fmt(p.hormigon_m3_m2, 3)} m³/m²</b><span>hormigón por m² de planta</span></div><div><b>${fmt(p.losa.espesor * 100, 0)} cm</b><span>losa maciza</span></div>
+      <div><b>${fmt(Math.min(...cols.map(c => c.lado)) * 100, 0)} a ${fmt(Math.max(...cols.map(c => c.lado)) * 100, 0)} cm</b><span>lado de columnas en planta baja</span></div>
+      <div><b>${p.fundacion.tipo === "platea" ? "Platea" : `hasta ${m2(Math.max(...cols.map(c => c.zapata_B)))} m`}</b><span>${p.fundacion.tipo === "platea" ? "las zapatas se tocan" : "lado de zapatas"}</span></div></div>`;
     const maxA = Math.max(...R.alternativas.map(a => a.hormigon_m3_m2));
     h += `<div class="bloque"><h3>Entrepiso: alternativas</h3><p class="sub">Hormigón de losa y vigas por m² de planta.</p><div class="barras-alt">` + R.alternativas.map((a, i) => `<div class="barra-alt ${i === 0 ? "opt" : ""}"><span>${esc(a.nombre)}</span><span class="tr"><i style="width:${(a.hormigon_m3_m2 / maxA * 100).toFixed(0)}%"></i></span><span class="num">${fmt(a.hormigon_m3_m2, 3)}</span></div><p class="sub" style="margin:0 0 4px">${esc(a.nota)} Espesor ${fmt(a.espesor * 100, 0)} cm. ${citaTxt(a.cita)}</p>`).join("") + `</div></div>`;
     h += `<div class="bloque"><h3>Vigas</h3><div class="scroll"><table class="stack"><thead><tr><th>Dirección</th><th class="num">Luz</th><th>Condición</th><th class="num">h mín</th><th class="num">b × h adoptado</th></tr></thead><tbody>` +
       [["x", p.vigas_x], ["y", p.vigas_y]].flatMap(([dir, vs]) => vs.map(v => `<tr><td>${dir}</td><td class="num">${fmt(v.luz, 2)} m</td><td>${esc(v.condicion)}</td><td class="num">${fmt(v.h_min * 100, 1)} cm</td><td class="num">${fmt(v.b * 100, 0)} × ${fmt(v.h * 100, 0)} cm</td></tr>`)).join("") + `</tbody></table></div><p class="cita">CIRSOC 201-2025, Tabla 9.3.1.1 · INPRES-CIRSOC 103 Parte II-2021, art. 2.2.1</p></div>`;
     h += `<div class="bloque"><h3>Columnas y zapatas</h3><div class="scroll"><table class="stack"><thead><tr><th>Tipo</th><th class="num">Área trib.</th><th class="num">Pu</th><th class="num">Sección</th><th class="num">Pu/f'cAg</th><th class="num">Zapata</th></tr></thead><tbody>` +
       cols.map(c => `<tr><td>${esc(c.tipo)} (${c.cantidad})</td><td class="num">${fmt(c.area_tributaria, 1)} m²</td><td class="num">${fmt(c.Pu_gravitatorio, 0)} kN</td><td class="num">${fmt(c.lado * 100, 0)}×${fmt(c.lado * 100, 0)}</td><td class="num">${fmt(c.nivel_axil, 2)}</td><td class="num">${fmt(c.zapata_B, 2)}×${fmt(c.zapata_B, 2)}×${fmt(c.zapata_h, 2)} m</td></tr>`).join("") +
-      `</tbody></table></div><p class="cita">CIRSOC 201-2025, Tabla 22.4.2.1 · INPRES-CIRSOC 103 Parte II-2021, art. 2.3.1 y 2.3.4.3.2 · CIRSOC 201-2025, art. 13.3.1.2</p></div>`;
+      `</tbody></table></div><p class="cita">CIRSOC 201-2025, Tabla 22.4.2.1 · INPRES-CIRSOC 103 Parte II-2021, art. 2.3.1 y 2.3.4.3.2 · CIRSOC 201-2025, art. 13.3.1.2</p>
+      <p class="sub">Tensión neta para las columnas ${fmt(p.fundacion.q_neta, 0)} kPa (q adm menos zapata y relleno). Las zapatas ocupan el ${fmt(p.fundacion.ocupacion * 100, 0)} % de la planta${p.fundacion.tipo === "platea" ? ": conviene platea." : "."} Reducción de sobrecarga aplicada en columnas: ${cols.map(c => `${esc(c.tipo)} ×${fmt(c.reduccion_L, 2)}`).join(" · ")}.</p></div>`;
   }
   h += `<div class="bloque"><h3>Acciones</h3><div class="scroll"><table class="stack"><thead><tr><th>Acción</th><th class="num">Valor</th><th>Fuente</th></tr></thead><tbody>` +
     R.acciones.map(a => `<tr><td>${esc(a.nombre)}${a.nota ? `<br><span class="sub">${esc(a.nota)}</span>` : ""}</td><td class="num">${typeof a.valor === "number" ? fmt(a.valor, a.valor < 10 ? 3 : 1) : esc(a.valor)} ${esc(a.unidad)}</td><td>${citaTxt(a.cita)}</td></tr>`).join("") + `</tbody></table></div></div>`;
@@ -889,15 +933,16 @@ function dibujarPropuesta() {
       }
     } else {
       const d = R.datos, p = R.propuesta, Lx = d.luces_x.reduce((a, b) => a + b, 0), Ly = d.luces_y.reduce((a, b) => a + b, 0), pad = 50;
-      const k = Math.min((W - 2 * pad) / Lx, (H - 2 * pad) / Ly), X = x => (W - Lx * k) / 2 + x * k, Y = y => (H - Ly * k) / 2 + y * k;
+      const vol = d.voladizo || 0, k = Math.min((W - 2 * pad) / Lx, (H - 2 * pad) / (Ly + vol)), X = x => (W - Lx * k) / 2 + x * k, Y = y => (H - (Ly + vol) * k) / 2 + (y + vol) * k;
+      if (vol > 0) h += `<rect x="${X(0)}" y="${Y(-vol)}" width="${Lx * k}" height="${vol * k}" fill="color-mix(in srgb,var(--horm) 6%,transparent)" stroke="var(--horm)" stroke-dasharray="5 4"/>` + txt(X(Lx) + 6, Y(-vol / 2) + 4, `balcón ${fmt(vol, 2)} m`, "start");
       const xs = [0], ys = [0]; d.luces_x.forEach(l => xs.push(xs.at(-1) + l)); d.luces_y.forEach(l => ys.push(ys.at(-1) + l));
       h += `<rect x="${X(0)}" y="${Y(0)}" width="${Lx * k}" height="${Ly * k}" fill="color-mix(in srgb,var(--horm) 10%,transparent)"/>`;
       const vb = (v) => Math.max(3, v.b * k);
       ys.forEach(y => h += `<line x1="${X(0)}" y1="${Y(y)}" x2="${X(Lx)}" y2="${Y(y)}" stroke="var(--horm)" stroke-width="${vb(p.vigas_x[0])}"/>`);
       xs.forEach(x => h += `<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(Ly)}" stroke="var(--horm)" stroke-width="${vb(p.vigas_y[0])}"/>`);
       const tipoCol = (i, j) => { const bx = i === 0 || i === xs.length - 1, by = j === 0 || j === ys.length - 1; return bx && by ? "esquina" : (bx || by ? "borde" : "interior"); };
-      xs.forEach((x, i) => ys.forEach((y, j) => { const c = p.columnas.find(c => c.tipo === tipoCol(i, j)); const s = Math.max(8, c.lado * k); h += `<rect x="${(X(x) - s / 2).toFixed(1)}" y="${(Y(y) - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="var(--ink)"/>`; }));
-      d.luces_x.forEach((l, i) => h += txt(X(xs[i] + l / 2), Y(0) - 12, `V ${fmt(p.vigas_x[i].b * 100, 0)}×${fmt(p.vigas_x[i].h * 100, 0)}`));
+      xs.forEach((x, i) => ys.forEach((y, j) => { const t0 = tipoCol(i, j), c = p.columnas.find(c => c.tipo === t0 + (j === 0 && vol > 0 ? " con balcón" : "")) || p.columnas.find(c => c.tipo === t0); const s = Math.max(8, c.lado * k); h += `<rect x="${(X(x) - s / 2).toFixed(1)}" y="${(Y(y) - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="var(--ink)"/>`; }));
+      d.luces_x.forEach((l, i) => h += txt(X(xs[i] + l / 2), Y(-vol) - 12, `V ${fmt(p.vigas_x[i].b * 100, 0)}×${fmt(p.vigas_x[i].h * 100, 0)}`));
       d.luces_y.forEach((l, j) => h += txt(X(0) - 12, Y(ys[j] + l / 2) + 4, `V ${fmt(p.vigas_y[j].b * 100, 0)}×${fmt(p.vigas_y[j].h * 100, 0)}`, "end"));
       h += txt(X(Lx / 2), Y(Ly) + 26, `Losa e = ${fmt(p.losa.espesor * 100, 0)} cm · ${fmt(Lx, 2)} × ${fmt(Ly, 2)} m`);
     }
@@ -907,8 +952,12 @@ function dibujarPropuesta() {
 }
 function cargarOpciones() {
   const o = JSON.parse(S.web.opciones_diseno());
-  const loc = $("#p-localidad").value; $("#p-localidad").innerHTML = o.localidades.map(l => `<option>${esc(l)}</option>`).join(""); if (o.localidades.includes(loc)) $("#p-localidad").value = loc;
-  const uso = $("#e-uso").value; $("#e-uso").innerHTML = o.usos.map(l => `<option>${esc(l)}</option>`).join(""); if (o.usos.includes(uso)) $("#e-uso").value = uso;
+  const llenar = (id, items, rot = x => x) => { const v = $(id).value; $(id).innerHTML = items.map(x => `<option value="${esc(x)}">${esc(rot(x))}</option>`).join(""); if (items.includes(v)) $(id).value = v; };
+  llenar("#p-localidad", o.localidades);
+  llenar("#e-uso", Object.keys(o.usos), k => `${k} · ${fmt(o.usos[k], 1)} kN/m²`);
+  llenar("#e-az", Object.keys(o.azoteas), k => `${k} · ${fmt(o.azoteas[k], 0)} kN/m²`);
+  llenar("#e-cerr", o.cerramientos);
+  llenar("#g-dest", Object.keys(o.destinos_galpon), k => `${k} · cat. ${o.destinos_galpon[k]}`);
   if (P.pendiente) return; // el usuario ya completó el formulario mientras cargaba
   try { const d = JSON.parse(localStorage.getItem("cirsoc-proyecto") || "null"); if (d) ponerDatos(d); } catch {}
 }
@@ -945,10 +994,10 @@ const sinComb = () => { throw new Error("Todavía no se generaron las combinacio
 const resumenPropuesta = R => R.tipo === "galpon_metalico"
   ? {tipo: R.tipo, geometria: R.geometria, columna: R.propuesta.columna.nombre, dintel: R.propuesta.dintel.nombre, correa: R.propuesta.correa.perfil.nombre, kg_m2: R.propuesta.kg_m2, kg_total: R.propuesta.kg_total,
      verificacion_columna: R.propuesta.verificacion_columna, verificacion_dintel: R.propuesta.verificacion_dintel, correa_detalle: {aprovechamiento: R.propuesta.correa.aprovechamiento, luz: R.propuesta.correa.luz, separacion: R.propuesta.correa.separacion},
-     servicio: R.propuesta.servicio, reacciones_base: R.propuesta.reacciones_base, alternativas_separacion: R.alternativas, acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos}
+     servicio: R.propuesta.servicio, reacciones_base: R.propuesta.reacciones_base, fundacion: R.propuesta.fundacion, alternativas_separacion: R.alternativas, acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos}
   : {tipo: R.tipo, datos: R.datos, losa: R.propuesta.losa.espesor, vigas_x: R.propuesta.vigas_x.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})), vigas_y: R.propuesta.vigas_y.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})),
-     columnas: R.propuesta.columnas, hormigon_m3_m2: R.propuesta.hormigon_m3_m2, alternativas_entrepiso: R.alternativas.map(a => ({nombre: a.nombre, espesor: a.espesor, hormigon_m3_m2: a.hormigon_m3_m2})), acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos};
-const PARAMS_DESC = "Galpón (tipo galpon_metalico): localidad, luz, largo, altura_alero, pendiente (%), bases (articuladas|empotradas), peso_cubierta (kN/m²), sep_correas_max (m), exposicion (B|C|D), categoria_riesgo (I-IV), cerrado (bool), separaciones (lista de m a probar). Edificio (tipo edificio_hormigon): localidad, uso, pisos, altura_piso, luces_x (lista m), luces_y (lista m), fc, fy, q_adm (kPa), terminaciones, tabiques. Lo que no pases se toma del formulario actual.";
+     columnas: R.propuesta.columnas, fundacion: R.propuesta.fundacion, hormigon_m3_m2: R.propuesta.hormigon_m3_m2, alternativas_entrepiso: R.alternativas.map(a => ({nombre: a.nombre, espesor: a.espesor, hormigon_m3_m2: a.hormigon_m3_m2})), acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos};
+const PARAMS_DESC = "Galpón (tipo galpon_metalico): localidad, destino (Depósito / logística | Industria / taller | Agropecuario (galpón rural, tinglado) | Comercio / supermercado | Polideportivo / salón de reunión | Instalación esencial (bomberos, hospital, emergencias)), categoria_riesgo (auto|I|II|III|IV), cerrado (bool; false = parcialmente cerrado), luz, largo, altura_alero, pendiente (%), separacion_fija (m; 0 = elige la más liviana), sep_correas_max (m), peso_cubierta (kN/m²), carga_colgada (kN/m²), exposicion (B|C|D), acero_fy (235|355), bases (articuladas|empotradas), q_adm (kPa), prof_fundacion (m), separaciones (lista de m a probar). Edificio (tipo edificio_hormigon): localidad, uso (nombre exacto de la lista de destinos de 101-2025 Tabla 4.1 del formulario), azotea (Inaccesible | Accesible privadamente | Terraza donde se reúnen personas | Terraza jardín), tanque_litros, pisos (niveles de losa con azotea), altura_piso, altura_pb (0 = igual), voladizo (m de balcón en el frente), luces_x (lista m), luces_y (lista m), terminaciones, tabiques (kN/m²), cerramiento (material del muro perimetral), espesor_muro (m), reducir_sobrecarga (bool), fc, fy (420|500), zona_sismica (-1 = según departamento, 0 a 4), q_adm (kPa), prof_fundacion (m). Lo que no pases se toma del formulario actual.";
 const HERR = [
   {name: "ver_propuesta", description: "Propuesta de predimensionado que está en pantalla: geometría, secciones, aprovechamientos, deformaciones, alternativas, acciones con citas y avisos. Sin argumentos.", inputSchema: {type: "object", properties: {}},
     execute: () => P.res ? {...resumenPropuesta(P.res), disposiciones: P.res.disposiciones.map(d => `${d.titulo}: ${d.texto} [${d.cita.texto}]`), supuestos: P.res.supuestos} : {estado: "Todavía no se calculó ninguna propuesta", formulario: datosProyecto()}},

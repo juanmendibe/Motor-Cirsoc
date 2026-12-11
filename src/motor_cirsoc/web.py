@@ -228,10 +228,13 @@ def modelo_json() -> str:
 
 
 def opciones_diseno() -> str:
-    from .diseno.edificio import USOS
+    from .diseno.edificio import AZOTEAS, CERRAMIENTOS, USOS
+    from .diseno.galpon import DESTINOS
     from .diseno.ubicacion import LOCALIDADES
 
-    return json.dumps({"localidades": list(LOCALIDADES), "usos": list(USOS)}, ensure_ascii=False)
+    return json.dumps({"localidades": list(LOCALIDADES), "usos": {k: v[0] for k, v in USOS.items()},
+                       "azoteas": {k: v[0] for k, v in AZOTEAS.items()}, "cerramientos": list(CERRAMIENTOS),
+                       "destinos_galpon": {k: v[0] for k, v in DESTINOS.items()}}, ensure_ascii=False)
 
 
 def predimensionar(datos_json: str) -> str:
