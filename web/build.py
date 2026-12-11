@@ -11,6 +11,7 @@ otros sitios con fetch, así que Python tiene que viajar con la página.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -85,12 +86,16 @@ def main() -> None:
     }
     (DIST / "motor.json").write_text(json.dumps({"version": version(), "archivos": archivos}, ensure_ascii=False), encoding="utf-8")
     (DIST / "py").mkdir()
+    binarios = {}
     for f in pyodide():
-        if f == "pyodide.js":  # el cargador importa el módulo .mjs: se sirve como .js
+        if f.endswith((".zip", ".whl")):  # el artifact no sirve .zip ni .whl: van en base64 dentro de un JSON
+            binarios[f] = base64.b64encode((CACHE / f).read_bytes()).decode()
+        elif f == "pyodide.js":  # el cargador importa el módulo .mjs: se sirve como .js
             txt = (CACHE / f).read_text(encoding="utf-8").replace("pyodide.asm.mjs", "pyodide.asm.js")
             (DIST / "py" / f).write_text(txt, encoding="utf-8")
         else:
             shutil.copy(CACHE / f, DIST / "py" / f.replace("pyodide.asm.mjs", "pyodide.asm.js"))
+    (DIST / "py" / "paquetes.json").write_text(json.dumps(binarios), encoding="utf-8")
     for origen, destino in EJEMPLO.items():
         shutil.copy(MUESTRA / origen, DIST / "ejemplo" / destino)
     print(f"web/dist listo: {len(archivos)} módulos del motor, versión {version()}")

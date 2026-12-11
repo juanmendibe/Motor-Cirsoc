@@ -403,6 +403,13 @@ function estadoMotor(t, cls) { $("#r-motor").textContent = t; $("#r-punto").clas
 async function iniciarMotor() {
   try {
     estadoMotor("Descargando Python…");
+    // python_stdlib.zip y las ruedas de pydantic llegan en base64 dentro de py/paquetes.json
+    // (el artifact no sirve .zip ni .whl); Pyodide los pide con fetch y se los damos desde memoria.
+    const bin = await (await fetch(PYODIDE + "paquetes.json")).json();
+    const fetchOrig = window.fetch.bind(window);
+    window.fetch = (u, o) => { const n = String(u?.url || u).split("?")[0].split("/").pop();
+      if (bin[n]) { const b = Uint8Array.from(atob(bin[n]), c => c.charCodeAt(0)); return Promise.resolve(new Response(b, {headers: {"Content-Type": "application/octet-stream"}})); }
+      return fetchOrig(u, o); };
     const py = await loadPyodide({indexURL: PYODIDE});
     estadoMotor("Cargando librerías…");
     await py.loadPackage(["pydantic"]);
