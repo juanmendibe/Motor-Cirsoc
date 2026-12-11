@@ -91,3 +91,32 @@ def test_edificio_parametros_nuevos():
     assert r["propuesta"]["losa"]["espesor"] >= 0.15 * (0.4 + 420 / 700) - 1e-9  # voladizo l/10
     assert r["emplazamiento"]["zona_sismica"] == 2
     assert max(c["zapata_B"] for c in r["propuesta"]["columnas"]) > max(c["zapata_B"] for c in base["propuesta"]["columnas"])
+
+
+def test_galpon_un_agua_y_aleros_distintos():
+    from motor_cirsoc.diseno import galpon as g
+
+    fo = g.forma(g.DatosGalpon(aguas=1, altura_alero=5, altura_alero_der=7))
+    assert fo["nudos"][1] == (0.0, 5) and fo["nudos"][3] == (20.0, 7) and abs(fo["pendiente"] - 10) < 1e-9
+    fo = g.forma(g.DatosGalpon(aguas=2, altura_alero=6, altura_alero_der=7, pendiente=15))
+    xc, hc = fo["nudos"][2]
+    assert abs(hc - (6 + 0.15 * xc)) < 1e-9 and abs(hc - (7 + 0.15 * (20 - xc))) < 1e-9  # los dos faldones llegan a la cumbrera
+    r = g.predimensionar(g.DatosGalpon(aguas=1, altura_alero=5, altura_alero_der=7))
+    casos = {k for k in r["propuesta"]["verificacion_columna"]}
+    assert r["geometria"]["aguas"] == 1 and casos
+    try:
+        g.forma(g.DatosGalpon(aguas=2, altura_alero=4, altura_alero_der=9, pendiente=5))
+        raise AssertionError("la cumbrera cae fuera y debería avisar")
+    except ValueError:
+        pass
+
+
+def test_alma_llena_o_reticulado():
+    from motor_cirsoc.diseno import galpon as g
+
+    chico = g.predimensionar(g.DatosGalpon(luz=12, largo=30, altura_alero=4.5))
+    assert chico["propuesta"]["tipo_dintel"]["recomendacion"] == "alma llena"
+    grande = g.predimensionar(g.DatosGalpon(luz=50, largo=80, altura_alero=9))
+    assert grande["propuesta"]["tipo_dintel"]["recomendacion"] == "reticulado"
+    assert grande["propuesta"]["dintel"]["tipo"] == "reticulado"  # la propuesta sigue a la recomendación
+    assert grande["propuesta"]["verificacion_dintel"]["cociente"] <= 1.0

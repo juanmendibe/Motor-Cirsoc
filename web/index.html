@@ -147,6 +147,7 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
 .campos>.campos{grid-column:1/-1}
 .campos>.sep{grid-column:1/-1;margin:10px 0 -2px;font-size:13px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:4px}
 .campos>.ancho{grid-column:1/-1}
+tr.sel td{font-weight:600;background:var(--chip)}
 .campos>.campo{display:flex;flex-direction:column;gap:4px}.campos>.campo>input,.campos>.campo>select{margin-top:auto}
 .campos input[type=number],.campos select,.campos input[type=text]{width:100%}
 .vacia-proy{border:2px dashed var(--line);border-radius:14px;padding:28px}
@@ -230,10 +231,12 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
             <label class="campo">Categoría de riesgo<select id="g-cat"><option value="auto" selected>Según el destino</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>
             <label class="campo">Cerramiento<select id="g-cerr"><option value="1">Cerrado</option><option value="0">Parcialmente cerrado (portones abiertos)</option></select></label>
             <h4 class="sep">Geometría</h4>
-            <label class="campo">Luz entre columnas (m)<input type="number" step="0.5" min="5" max="40" id="g-luz" value="20"></label>
-            <label class="campo">Largo del galpón (m)<input type="number" step="1" min="5" max="200" id="g-largo" value="40"></label>
-            <label class="campo">Altura al alero (m)<input type="number" step="0.25" min="2.5" max="15" id="g-alero" value="6"></label>
-            <label class="campo">Pendiente de cubierta (%)<input type="number" step="1" min="3" max="60" id="g-pend" value="10"></label>
+            <label class="campo">Luz entre columnas (m)<input type="number" step="0.5" min="5" max="80" id="g-luz" value="20"></label>
+            <label class="campo">Largo del galpón (m)<input type="number" step="1" min="5" max="400" id="g-largo" value="40"></label>
+            <label class="campo">Cubierta<select id="g-aguas"><option value="2">A dos aguas</option><option value="1">A un agua</option></select></label>
+            <label class="campo">Pendiente de cubierta (%)<input type="number" step="1" min="0" max="60" id="g-pend" value="10"></label>
+            <label class="campo">Alero izquierdo (m)<input type="number" step="0.25" min="2.5" max="20" id="g-alero" value="6"></label>
+            <label class="campo">Alero derecho (m, 0 = automático)<input type="number" step="0.25" min="0" max="20" id="g-alerod" value="0" title="2 aguas: 0 = igual al izquierdo. 1 agua: 0 = sale de la pendiente"></label>
             <label class="campo">Separación de pórticos (m, 0 = automática)<input type="number" step="0.5" min="0" max="12" id="g-sepf" value="0" title="0 = el programa elige la más liviana"></label>
             <label class="campo">Separación máx. de correas (m)<input type="number" step="0.1" min="0.8" max="2.5" id="g-sepc" value="1.5"></label>
             <h4 class="sep">Cargas</h4>
@@ -808,7 +811,7 @@ function mostrarCamposTipo() { $$("[data-solo]").forEach(d => d.hidden = d.datas
 $$("input[name=tipo]").forEach(r => r.onchange = () => { mostrarCamposTipo(); renderChips(); });
 const CAMPOS = {  // parámetro del motor -> [campo, tipo]: n número, i entero, t texto, b sí/no, l lista, cm centímetros (el motor usa m)
   galpon_metalico: {destino: ["#g-dest", "t"], categoria_riesgo: ["#g-cat", "t"], cerrado: ["#g-cerr", "b"], luz: ["#g-luz", "n"], largo: ["#g-largo", "n"],
-    altura_alero: ["#g-alero", "n"], pendiente: ["#g-pend", "n"], separacion_fija: ["#g-sepf", "n"], sep_correas_max: ["#g-sepc", "n"], peso_cubierta: ["#g-cub", "n"],
+    aguas: ["#g-aguas", "i"], altura_alero: ["#g-alero", "n"], altura_alero_der: ["#g-alerod", "n"], pendiente: ["#g-pend", "n"], separacion_fija: ["#g-sepf", "n"], sep_correas_max: ["#g-sepc", "n"], peso_cubierta: ["#g-cub", "n"],
     carga_colgada: ["#g-colg", "n"], exposicion: ["#g-expo", "t"], acero_fy: ["#g-fy", "n"], bases: ["#g-bases", "t"], q_adm: ["#g-qadm", "n"], prof_fundacion: ["#g-df", "n"]},
   edificio_hormigon: {uso: ["#e-uso", "t"], azotea: ["#e-az", "t"], tanque_litros: ["#e-tanque", "n"], pisos: ["#e-pisos", "i"], altura_piso: ["#e-hp", "n"], altura_pb: ["#e-hpb", "n"],
     voladizo: ["#e-vol", "n"], luces_x: ["#e-lx", "l"], luces_y: ["#e-ly", "l"], terminaciones: ["#e-term", "n"], tabiques: ["#e-tab", "n"], cerramiento: ["#e-cerr", "t"],
@@ -846,19 +849,27 @@ function mostrarPropuesta() {
   if (R.tipo === "galpon_metalico") {
     const g = R.geometria, p = R.propuesta;
     h += `<div class="titular">Pórticos ${esc(p.columna.nombre)} / ${esc(p.dintel.nombre)} cada ${m2(g.separacion_porticos)} m, correas ${esc(p.correa.perfil.nombre)}</div>
-    <p class="mut" style="margin-top:6px">${esc(R.emplazamiento.localidad)} · luz ${fmt(g.luz, 1)} m × largo ${fmt(g.largo, 1)} m · alero ${fmt(g.altura_alero, 2)} m · pendiente ${fmt(g.pendiente, 0)} % (${fmt(g.angulo, 1)}°)</p>
+    <p class="mut" style="margin-top:6px">${esc(R.emplazamiento.localidad)} · luz ${fmt(g.luz, 1)} m × largo ${fmt(g.largo, 1)} m · ${g.aguas === 1 ? "un agua" : "dos aguas"} · alero${Math.abs(g.altura_alero - g.altura_alero_der) > 1e-6 ? `s ${fmt(g.altura_alero, 2)} y ${fmt(g.altura_alero_der, 2)}` : ` ${fmt(g.altura_alero, 2)}`} m · pendiente ${fmt(g.pendiente, 1)} % (${fmt(g.angulo, 1)}°)</p>
     <div class="lamina"><div class="fig2"><svg id="svg-prop" role="img" aria-label="Esquema del pórtico y planta"></svg></div>
       <div class="pie"><span>${g.porticos} pórticos</span><span>${g.correas_por_faldon} correas por faldón cada ${m2(g.separacion_correas)} m</span><span>Bases ${esc(R.datos.bases)}</span><span>Cruces en los paños 2 y ${g.porticos - 2}</span></div></div>
     <div class="kpis"><div><b>${fmt(p.kg_m2, 1)} kg/m²</b><span>acero de pórticos y correas</span></div><div><b>${fmt(p.kg_total / 1000, 1)} t</b><span>acero total estimado</span></div>
       <div><b>${fmt(p.verificacion_columna.cociente * 100, 0)} %</b><span>aprovechamiento de columna</span></div><div><b>${fmt(p.verificacion_dintel.cociente * 100, 0)} %</b><span>aprovechamiento de dintel</span></div></div>`;
-    const alts = R.alternativas.filter(a => a.kg_m2), max = Math.max(...alts.map(a => a.kg_m2));
+    const kgA = a => a.kg_m2_alma_llena ?? a.kg_m2_reticulado, alts = R.alternativas.filter(a => kgA(a)), max = Math.max(...alts.map(kgA));
     h += `<div class="bloque"><h3>Separación entre pórticos: alternativas</h3><p class="sub">Peso de acero por m² de planta (pórticos + correas). Se propone la más liviana.</p><div class="barras-alt">` +
-      R.alternativas.map(a => a.kg_m2 ? `<div class="barra-alt ${Math.abs(a.separacion - g.separacion_porticos) < 1e-6 ? "opt" : ""}"><span>${m2(a.separacion)} m · ${esc(a.columna)}/${esc(a.dintel)}</span><span class="tr"><i style="width:${(a.kg_m2 / max * 100).toFixed(0)}%"></i></span><span class="num">${fmt(a.kg_m2, 1)}</span></div>`
+      R.alternativas.map(a => kgA(a) ? `<div class="barra-alt ${Math.abs(a.separacion - g.separacion_porticos) < 1e-6 ? "opt" : ""}"><span>${m2(a.separacion)} m · ${a.kg_m2_alma_llena ? `${esc(a.columna)}/${esc(a.dintel)}` : `${esc(a.columna_reticulado)}/reticulado`}</span><span class="tr"><i style="width:${(kgA(a) / max * 100).toFixed(0)}%"></i></span><span class="num">${fmt(kgA(a), 1)}</span></div>`
         : `<div class="barra-alt"><span>${m2(a.separacion)} m</span><span class="sub">${esc(a.error)}</span><span></span></div>`).join("") + `</div></div>`;
+    const TD = p.tipo_dintel;
+    if (TD) {
+      const fab = 1.3;
+      h += `<div class="bloque"><h3>Alma llena o reticulado: conviene ${esc(TD.recomendacion)}</h3><p>${esc(TD.texto)}</p>
+        <div class="scroll"><table><thead><tr><th>Separación</th><th class="num">Alma llena kg/m²</th><th class="num">Reticulado kg/m²</th><th class="num">Costo relativo reticulado</th></tr></thead><tbody>` +
+        alts.map(a => `<tr${Math.abs(a.separacion - g.separacion_porticos) < 1e-6 ? ' class="sel"' : ""}><td>${m2(a.separacion)} m</td><td class="num">${a.kg_m2_alma_llena ? fmt(a.kg_m2_alma_llena, 1) : "no alcanza"}</td><td class="num">${a.kg_m2_reticulado ? fmt(a.kg_m2_reticulado, 1) : "—"}</td><td class="num">${a.kg_m2_alma_llena && a.kg_m2_reticulado ? fmt(a.kg_m2_reticulado * fab / a.kg_m2_alma_llena * 100, 0) + " %" : "—"}</td></tr>`).join("") +
+        `</tbody></table></div><p class="sub">Costo relativo = peso del reticulado × 1,3 (más taller por kg) frente al alma llena. Debajo de 100 % conviene el reticulado.</p></div>`;
+    }
     const vc = p.verificacion_columna, vd = p.verificacion_dintel, sv = p.servicio, c = p.correa;
     h += `<div class="bloque"><h3>Verificaciones del predimensionado</h3><div class="scroll"><table class="stack"><thead><tr><th>Elemento y control</th><th class="num">Demanda</th><th class="num">Capacidad</th><th>Uso · combinación</th></tr></thead><tbody>
       <tr><td><b>Columna ${esc(p.columna.nombre)}</b><br>Flexo-compresión ${citaTxt(R.citas_acero.interaccion)}</td><td class="num">N ${fmt(vc.N, 1)} kN<br>M ${fmt(vc.M, 1)} kN·m</td><td class="num">φPn ${fmt(vc.phiPn, 0)}<br>φMn ${fmt(vc.phiMn, 1)}</td><td>${medidor(vc.cociente)}<div class="sub">${esc(vc.combinacion)}</div></td></tr>
-      <tr><td><b>Dintel ${esc(p.dintel.nombre)}</b><br>Flexo-compresión ${citaTxt(R.citas_acero.interaccion)}</td><td class="num">N ${fmt(vd.N, 1)} kN<br>M ${fmt(vd.M, 1)} kN·m</td><td class="num">φPn ${fmt(vd.phiPn, 0)}<br>φMn ${fmt(vd.phiMn, 1)}</td><td>${medidor(vd.cociente)}<div class="sub">${esc(vd.combinacion)}</div></td></tr>
+      <tr><td><b>Dintel ${esc(p.dintel.nombre)}</b><br>${p.dintel.tipo === "reticulado" ? `Compresión del cordón ${citaTxt(R.citas_acero.compresion)}` : `Flexo-compresión ${citaTxt(R.citas_acero.interaccion)}`}</td><td class="num">N ${fmt(vd.N, 1)} kN<br>M ${fmt(vd.M, 1)} kN·m</td><td class="num">φPn ${fmt(vd.phiPn, 0)}<br>φMn ${fmt(vd.phiMn, 1)}</td><td>${medidor(vd.cociente)}<div class="sub">${esc(vd.combinacion)}</div></td></tr>
       <tr><td><b>Pórtico</b><br>Desplazamiento del alero (0,6W) ${citaTxt({texto: "CIRSOC 301-2018, Tabla L.3.1"})}</td><td class="num">${fmt(sv.desplazamiento_alero * 1000, 0)} mm</td><td class="num">H/150 = ${fmt(sv.limite_alero * 1000, 0)} mm</td><td>${medidor(sv.desplazamiento_alero / sv.limite_alero)}<div class="sub">102-2025 Apéndice B</div></td></tr>
       <tr><td><b>Pórtico</b><br>Flecha en cumbrera por Lr</td><td class="num">${fmt(sv.flecha_cumbrera_Lr * 1000, 0)} mm</td><td class="num">L/180 = ${fmt(sv.limite_Lr * 1000, 0)} mm</td><td>${medidor(sv.flecha_cumbrera_Lr / sv.limite_Lr)}</td></tr>
       <tr><td><b>Correa ${esc(c.perfil.nombre)}</b><br>Flexión gravitatoria / levantamiento</td><td class="num">${fmt(c.Mu_gravitatorio, 2)} / ${fmt(c.Mu_levantamiento, 2)} kN·m</td><td class="num">${fmt(c.phiMn_gravitatorio, 2)} / ${fmt(c.phiMn_levantamiento, 2)}</td><td>${medidor(c.aprovechamiento)}<div class="sub">1,2D+1,6Lr · 0,9D+1,0W</div></td></tr>
@@ -910,18 +921,35 @@ function dibujarPropuesta() {
     h += `<defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 2L10 5L0 8z" fill="var(--mut)"/></marker></defs>`;
     if (R.tipo === "galpon_metalico") {
       const g = R.geometria, p = R.propuesta, ancho = W < 640 ? W : W * 0.58, pad = 78;
-      const k = Math.min((ancho - 2 * pad) / g.luz, (H - 90) / g.altura_cumbrera);
+      const N = g.nudos, hmax = Math.max(...N.map(q => q[1]));
+      const k = Math.min((ancho - 2 * pad) / g.luz, (H - 90) / hmax);
       const X = x => pad + x * k + (ancho - 2 * pad - g.luz * k) / 2, Y = y => H - 40 - y * k;
-      const pts = [[0, 0], [0, g.altura_alero], [g.luz / 2, g.altura_cumbrera], [g.luz, g.altura_alero], [g.luz, 0]];
-      h += `<polyline points="${pts.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="5" stroke-linejoin="round"/>`;
-      const n = g.correas_por_faldon;
-      for (let i = 0; i < n; i++) for (const lado of [0, 1]) { const t = i / (n - 1), x = lado ? g.luz - t * g.luz / 2 : t * g.luz / 2, y = g.altura_alero + t * (g.altura_cumbrera - g.altura_alero); h += `<rect x="${(X(x) - 3).toFixed(1)}" y="${(Y(y) - 9).toFixed(1)}" width="6" height="7" fill="var(--ink)"/>`; }
+      const P2 = q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`;
+      const T = p.tipo_dintel, ret = p.dintel.tipo === "reticulado";
+      h += `<polyline points="${[N[0], N[1]].map(P2).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="5"/><polyline points="${[N[4], N[3]].map(P2).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="5"/>`;
+      if (ret) {  // dintel reticulado: cordón inferior paralelo a la cubierta y diagonales
+        const hr = T.reticulado.altura, abajo = q => [q[0], q[1] - hr];
+        const sup = [N[1], N[2], N[3]], inf = sup.map(abajo);
+        h += `<polyline points="${sup.map(P2).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="3"/><polyline points="${inf.map(P2).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="3"/>`;
+        const np = Math.max(4, T.reticulado.paneles), en = (t) => { const x = t * g.luz, seg = x <= N[2][0] ? [N[1], N[2]] : [N[2], N[3]]; const u = (x - seg[0][0]) / (seg[1][0] - seg[0][0] || 1); return [x, seg[0][1] + u * (seg[1][1] - seg[0][1])]; };
+        let dd = "";
+        for (let i = 0; i < np; i++) { const a1 = en(i / np), a2 = en((i + 1) / np), b1 = abajo(a1), b2 = abajo(a2); dd += `M${P2(b1)}L${P2(a1)}M${i % 2 ? P2(a1) : P2(b1)}L${i % 2 ? P2(b2) : P2(a2)}`; }
+        h += `<path d="${dd.replace(/,/g, " ")}" stroke="var(--acero)" stroke-width="1.3" fill="none"/>`;
+      } else {
+        h += `<polyline points="${[N[1], N[2], N[3]].map(P2).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="5" stroke-linejoin="round"/>`;
+      }
+      const tramos = g.aguas === 2 ? [[N[1], N[2]], [N[3], N[2]]] : [[N[1], N[3]]];
+      for (const [q0, q1] of tramos) { const largo = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]), n = Math.max(1, Math.round(largo / g.separacion_correas));
+        for (let i = 0; i <= n; i++) { const t = i / n, x = q0[0] + t * (q1[0] - q0[0]), y = q0[1] + t * (q1[1] - q0[1]); h += `<rect x="${(X(x) - 3).toFixed(1)}" y="${(Y(y) - 9).toFixed(1)}" width="6" height="7" fill="var(--ink)"/>`; } }
       const base = (x) => R.datos.bases === "empotradas" ? `<rect x="${X(x) - 10}" y="${Y(0)}" width="20" height="6" fill="var(--strong)"/>` : `<path d="M${X(x)} ${Y(0)} l-8 12 h16z" fill="none" stroke="var(--strong)" stroke-width="1.5"/>`;
       h += base(0) + base(g.luz);
-      h += txt(X(0) - 8, Y(g.altura_alero / 2), p.columna.nombre, "end") + txt((X(g.luz / 4)), Y((g.altura_alero + g.altura_cumbrera) / 2) - 16, p.dintel.nombre);
+      const colTxt = p.columna.nombre;
+      h += txt(X(0) + 8, Y(Math.min(N[1][1], N[3][1]) / 2), colTxt, "start");
+      h += txt(X(N[2][0] * 0.3 + N[1][0] * 0.7), Y(N[1][1] * 0.7 + N[2][1] * 0.3) - 16, p.dintel.nombre);
       h += cota(X(0), H - 14, X(g.luz), H - 14, `${fmt(g.luz, 2)} m`);
-      h += cota(X(g.luz) + 22, Y(0), X(g.luz) + 22, Y(g.altura_alero), `${fmt(g.altura_alero, 2)} m`, 26);
-      h += txt(X(g.luz / 2), Y(g.altura_cumbrera) - 10, `cumbrera ${fmt(g.altura_cumbrera, 2)} m`);
+      h += cota(X(g.luz) + 22, Y(0), X(g.luz) + 22, Y(N[3][1]), `${fmt(N[3][1], 2)} m`, 26);
+      if (Math.abs(N[1][1] - N[3][1]) > 1e-6) h += cota(X(0) - 16, Y(0), X(0) - 16, Y(N[1][1]), `${fmt(N[1][1], 2)} m`, -26);
+      if (g.aguas === 2) h += txt(X(N[2][0]), Y(N[2][1]) - 12, `cumbrera ${fmt(N[2][1], 2)} m`);
       if (W >= 640) { // planta
         const x0 = ancho + 10, w = W - x0 - 20, kp = Math.min(w / g.luz, (H - 70) / g.largo), px = x => x0 + (w - g.luz * kp) / 2 + x * kp, py = y => 30 + y * kp;
         h += `<rect x="${px(0)}" y="${py(0)}" width="${g.luz * kp}" height="${g.largo * kp}" fill="none" stroke="var(--line)"/>`;
@@ -994,10 +1022,10 @@ const sinComb = () => { throw new Error("Todavía no se generaron las combinacio
 const resumenPropuesta = R => R.tipo === "galpon_metalico"
   ? {tipo: R.tipo, geometria: R.geometria, columna: R.propuesta.columna.nombre, dintel: R.propuesta.dintel.nombre, correa: R.propuesta.correa.perfil.nombre, kg_m2: R.propuesta.kg_m2, kg_total: R.propuesta.kg_total,
      verificacion_columna: R.propuesta.verificacion_columna, verificacion_dintel: R.propuesta.verificacion_dintel, correa_detalle: {aprovechamiento: R.propuesta.correa.aprovechamiento, luz: R.propuesta.correa.luz, separacion: R.propuesta.correa.separacion},
-     servicio: R.propuesta.servicio, reacciones_base: R.propuesta.reacciones_base, fundacion: R.propuesta.fundacion, alternativas_separacion: R.alternativas, acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos}
+     servicio: R.propuesta.servicio, reacciones_base: R.propuesta.reacciones_base, fundacion: R.propuesta.fundacion, alma_llena_o_reticulado: R.propuesta.tipo_dintel, alternativas_separacion: R.alternativas, acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos}
   : {tipo: R.tipo, datos: R.datos, losa: R.propuesta.losa.espesor, vigas_x: R.propuesta.vigas_x.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})), vigas_y: R.propuesta.vigas_y.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})),
      columnas: R.propuesta.columnas, fundacion: R.propuesta.fundacion, hormigon_m3_m2: R.propuesta.hormigon_m3_m2, alternativas_entrepiso: R.alternativas.map(a => ({nombre: a.nombre, espesor: a.espesor, hormigon_m3_m2: a.hormigon_m3_m2})), acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos};
-const PARAMS_DESC = "Galpón (tipo galpon_metalico): localidad, destino (Depósito / logística | Industria / taller | Agropecuario (galpón rural, tinglado) | Comercio / supermercado | Polideportivo / salón de reunión | Instalación esencial (bomberos, hospital, emergencias)), categoria_riesgo (auto|I|II|III|IV), cerrado (bool; false = parcialmente cerrado), luz, largo, altura_alero, pendiente (%), separacion_fija (m; 0 = elige la más liviana), sep_correas_max (m), peso_cubierta (kN/m²), carga_colgada (kN/m²), exposicion (B|C|D), acero_fy (235|355), bases (articuladas|empotradas), q_adm (kPa), prof_fundacion (m), separaciones (lista de m a probar). Edificio (tipo edificio_hormigon): localidad, uso (nombre exacto de la lista de destinos de 101-2025 Tabla 4.1 del formulario), azotea (Inaccesible | Accesible privadamente | Terraza donde se reúnen personas | Terraza jardín), tanque_litros, pisos (niveles de losa con azotea), altura_piso, altura_pb (0 = igual), voladizo (m de balcón en el frente), luces_x (lista m), luces_y (lista m), terminaciones, tabiques (kN/m²), cerramiento (material del muro perimetral), espesor_muro (m), reducir_sobrecarga (bool), fc, fy (420|500), zona_sismica (-1 = según departamento, 0 a 4), q_adm (kPa), prof_fundacion (m). Lo que no pases se toma del formulario actual.";
+const PARAMS_DESC = "Galpón (tipo galpon_metalico): localidad, destino (Depósito / logística | Industria / taller | Agropecuario (galpón rural, tinglado) | Comercio / supermercado | Polideportivo / salón de reunión | Instalación esencial (bomberos, hospital, emergencias)), categoria_riesgo (auto|I|II|III|IV), cerrado (bool; false = parcialmente cerrado), luz, largo, aguas (1|2), altura_alero (alero izquierdo, m), altura_alero_der (m; 0 = igual al izquierdo en 2 aguas o sale de la pendiente en 1 agua), pendiente (%), separacion_fija (m; 0 = elige la más liviana), sep_correas_max (m), peso_cubierta (kN/m²), carga_colgada (kN/m²), exposicion (B|C|D), acero_fy (235|355), bases (articuladas|empotradas), q_adm (kPa), prof_fundacion (m), separaciones (lista de m a probar). Edificio (tipo edificio_hormigon): localidad, uso (nombre exacto de la lista de destinos de 101-2025 Tabla 4.1 del formulario), azotea (Inaccesible | Accesible privadamente | Terraza donde se reúnen personas | Terraza jardín), tanque_litros, pisos (niveles de losa con azotea), altura_piso, altura_pb (0 = igual), voladizo (m de balcón en el frente), luces_x (lista m), luces_y (lista m), terminaciones, tabiques (kN/m²), cerramiento (material del muro perimetral), espesor_muro (m), reducir_sobrecarga (bool), fc, fy (420|500), zona_sismica (-1 = según departamento, 0 a 4), q_adm (kPa), prof_fundacion (m). Lo que no pases se toma del formulario actual.";
 const HERR = [
   {name: "ver_propuesta", description: "Propuesta de predimensionado que está en pantalla: geometría, secciones, aprovechamientos, deformaciones, alternativas, acciones con citas y avisos. Sin argumentos.", inputSchema: {type: "object", properties: {}},
     execute: () => P.res ? {...resumenPropuesta(P.res), disposiciones: P.res.disposiciones.map(d => `${d.titulo}: ${d.texto} [${d.cita.texto}]`), supuestos: P.res.supuestos} : {estado: "Todavía no se calculó ninguna propuesta", formulario: datosProyecto()}},
