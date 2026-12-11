@@ -130,6 +130,45 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
 .grande{font:700 clamp(40px,6vw,64px)/1 "Barlow Condensed",sans-serif}
 .res-control{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .res-control>div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+/* proyecto */
+.proy{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:1250px){.proy{grid-template-columns:minmax(0,1fr)}}
+.proy-form h2{margin-bottom:12px}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tipo{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;align-content:start}
+.tipo:has(input:checked){border-color:var(--sel);background:color-mix(in srgb,var(--sel) 7%,transparent)}
+.tipo input{position:absolute;opacity:0;pointer-events:none}
+.tipo svg{width:56px;height:36px;color:var(--ink)}
+.tipo small{color:var(--mut);font-size:13.5px;line-height:1.3}
+.tipo:has(input:focus-visible){outline:2px solid var(--sel);outline-offset:2px}
+[hidden]{display:none!important}
+.campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.campos>label:first-child{grid-column:1/-1}
+.campos>.campos{grid-column:1/-1}
+.campos input[type=number],.campos select,.campos input[type=text]{width:100%}
+.vacia-proy{border:2px dashed var(--line);border-radius:14px;padding:28px}
+.titular{font:700 clamp(24px,2.6vw,34px)/1.1 "Barlow Condensed",sans-serif;text-wrap:balance}
+.lamina{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-top:14px}
+.lamina .fig2{position:relative;height:340px}
+.lamina .fig2 svg{position:absolute;inset:0;width:100%;height:100%}
+.lamina .pie{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpis>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpis b{display:block;font:700 26px "Barlow Condensed",sans-serif}
+.kpis span{font-size:13.5px;color:var(--mut)}
+.barras-alt{display:grid;gap:6px;margin-top:8px}
+.barra-alt{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:14.5px}
+.barra-alt .tr{height:14px;background:var(--chip);border-radius:7px;overflow:hidden}
+.barra-alt .tr i{display:block;height:100%;background:var(--horm);border-radius:7px}
+.barra-alt.opt .tr i{background:var(--sel)}
+.barra-alt.opt{font-weight:700}
+.cita{font-size:13px;color:var(--mut)}
+.disp{display:grid;gap:10px}
+.disp>div{border-left:3px solid var(--strong);padding:2px 0 2px 12px}
+.disp b{display:block}
+.medidor{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;min-width:80px}
+.medidor i{display:block;height:100%;background:var(--ok)}
+.medidor i.alto{background:var(--warn)}
 /* asistente */
 .as-cab{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 .as-cab h2{font:700 24px "Barlow Condensed",sans-serif}
@@ -162,15 +201,58 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
   <div><small>Motor de cálculo</small><b class="estado-motor"><span class="punto" id="r-punto"></span><span id="r-motor">Preparando…</span></b></div>
 </header>
 <nav class="pasos" role="tablist" aria-label="Pasos">
-  <button role="tab" data-paso="archivos" aria-selected="true"><span class="n">1</span>Archivos y modelo</button>
-  <button role="tab" data-paso="datos" disabled><span class="n">2</span>Datos del proyecto</button>
-  <button role="tab" data-paso="combinaciones" disabled><span class="n">3</span>Combinaciones y esfuerzos</button>
-  <button role="tab" data-paso="control" disabled><span class="n">4</span>Control con CYPE</button>
+  <button role="tab" data-paso="proyecto" aria-selected="true"><span class="n">1</span>Proyecto y predimensionado</button>
+  <button role="tab" data-paso="archivos"><span class="n">2</span>Modelo de CYPE</button>
+  <button role="tab" data-paso="datos" disabled><span class="n">3</span>Hipótesis y materiales</button>
+  <button role="tab" data-paso="combinaciones" disabled><span class="n">4</span>Combinaciones y esfuerzos</button>
+  <button role="tab" data-paso="control" disabled><span class="n">5</span>Control con CYPE</button>
 </nav>
 <div class="app">
 <main>
   <!-- 1 archivos -->
-  <section class="vista on" id="v-archivos">
+  <!-- 1 proyecto -->
+  <section class="vista on" id="v-proyecto">
+    <div class="proy">
+      <form id="f-proy" class="proy-form" autocomplete="off">
+        <h2>¿Qué vas a proyectar?</h2>
+        <div class="tipos" role="radiogroup" aria-label="Tipo de proyecto">
+          <label class="tipo"><input type="radio" name="tipo" value="galpon_metalico" checked><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M6 36V16L32 6l26 10v20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 16h52" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/></svg><b>Galpón metálico</b><small>Pórticos de alma llena a dos aguas, correas, arriostramientos</small></label>
+          <label class="tipo"><input type="radio" name="tipo" value="edificio_hormigon"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M10 36V4h44v32M10 14h44M10 25h44M25 4v32M40 4v32" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>Edificio de HºAº</b><small>Pórticos de hormigón armado con losas macizas</small></label>
+        </div>
+        <div class="campos">
+          <label class="campo">Localidad<select id="p-localidad"></select></label>
+          <div data-solo="galpon_metalico" class="campos">
+            <label class="campo">Luz entre columnas (m)<input type="number" step="0.5" min="5" max="40" id="g-luz" value="20"></label>
+            <label class="campo">Largo del galpón (m)<input type="number" step="1" min="5" max="200" id="g-largo" value="40"></label>
+            <label class="campo">Altura al alero (m)<input type="number" step="0.25" min="2.5" max="15" id="g-alero" value="6"></label>
+            <label class="campo">Pendiente de cubierta (%)<input type="number" step="1" min="3" max="60" id="g-pend" value="10"></label>
+            <label class="campo">Bases de columnas<select id="g-bases"><option value="articuladas">Articuladas</option><option value="empotradas">Empotradas</option></select></label>
+            <label class="campo">Peso de la cubierta (kN/m²)<input type="number" step="0.01" min="0.03" max="1" id="g-cub" value="0.10"></label>
+            <label class="campo">Separación máx. de correas (m)<input type="number" step="0.1" min="0.8" max="2.5" id="g-sepc" value="1.5"></label>
+            <label class="campo">Exposición al viento<select id="g-expo"><option value="B">B: urbana o suburbana</option><option value="C" selected>C: campo abierto</option><option value="D">D: costas, lagos</option></select></label>
+            <label class="campo">Categoría de riesgo<select id="g-cat"><option>I</option><option selected>II</option><option>III</option><option>IV</option></select></label>
+            <label class="campo">Cerramiento<select id="g-cerr"><option value="1">Cerrado</option><option value="0">Parcialmente cerrado</option></select></label>
+          </div>
+          <div data-solo="edificio_hormigon" class="campos" hidden>
+            <label class="campo">Destino<select id="e-uso"></select></label>
+            <label class="campo">Cantidad de pisos<input type="number" step="1" min="1" max="20" id="e-pisos" value="4"></label>
+            <label class="campo">Altura de piso (m)<input type="number" step="0.05" min="2.4" max="6" id="e-hp" value="3"></label>
+            <label class="campo">Luces en x (m, separadas por ;)<input type="text" id="e-lx" value="5; 5; 5"></label>
+            <label class="campo">Luces en y (m, separadas por ;)<input type="text" id="e-ly" value="4,5; 4,5"></label>
+            <label class="campo">f'c del hormigón (MPa)<select id="e-fc"><option>20</option><option selected>25</option><option>30</option><option>35</option></select></label>
+            <label class="campo">Tensión admisible del suelo (kPa)<input type="number" step="10" min="30" max="1000" id="e-qadm" value="150"></label>
+            <label class="campo">Terminaciones (kN/m²)<input type="number" step="0.1" min="0" max="5" id="e-term" value="1.5"></label>
+            <label class="campo">Tabiques (kN/m²)<input type="number" step="0.05" min="0" max="5" id="e-tab" value="1.0"></label>
+          </div>
+        </div>
+        <div class="fila" style="margin-top:16px"><button class="btn pri" id="b-proponer">Proponer estructura</button><span class="sub" id="msg-proy" role="status"></span></div>
+      </form>
+      <div id="res-proy" class="res-proy"><div class="vacia-proy"><h3>La propuesta aparece acá</h3><p class="mut">Con los datos del proyecto el programa calcula las acciones del CIRSOC, predimensiona la estructura, compara alternativas y te deja las disposiciones a respetar, cada una con su artículo. Después podés pedirle al asistente que la mejore.</p></div></div>
+    </div>
+  </section>
+
+  <!-- 2 modelo -->
+  <section class="vista" id="v-archivos">
     <div class="zona" id="zona">
       <div>
         <h2>Arrastrá acá los archivos que exportaste de CYPE&nbsp;3D</h2>
@@ -220,13 +302,13 @@ legend{font-weight:700;font-size:17px;margin-bottom:2px}
         <div class="fila entre"><h3>Piezas</h3><input type="text" id="i-buscar" placeholder="Buscar pieza, sección o material" style="max-width:320px"></div>
         <div class="scroll"><table class="stack" id="t-piezas"></table></div>
       </div>
-      <div class="fila" style="margin-top:24px"><button class="btn pri" data-ir="datos">Siguiente: datos del proyecto →</button></div>
+      <div class="fila" style="margin-top:24px"><button class="btn pri" data-ir="datos">Siguiente: hipótesis y materiales →</button></div>
     </div>
   </section>
 
   <!-- 2 datos -->
   <section class="vista" id="v-datos">
-    <h2>Datos del proyecto</h2>
+    <h2>Hipótesis y materiales</h2>
     <p class="mut">Lo que antes se completaba en la planilla Excel. El programa propone valores a partir del modelo; revisalos y generá las combinaciones.</p>
     <div class="grid2" style="margin-top:18px">
       <div>
@@ -302,7 +384,7 @@ const fmt = (v, d = 2) => v == null || isNaN(v) ? "—" : Number(v).toLocaleStri
 const norm = s => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("on"), 4200); };
 
-const S = {py: null, web: null, archivos: new Map(), res: null, comb: null, ctrl: null, sel: null, paso: "archivos", chat: [], sample: null, downloads: null, rutaComb: null, vistaCombN: 60, filtroF: null};
+const S = {py: null, web: null, archivos: new Map(), res: null, comb: null, ctrl: null, sel: null, paso: "proyecto", chat: [], sample: null, downloads: null, rutaComb: null, vistaCombN: 60, filtroF: null};
 
 const ESPERADOS = [
   {k: "hip", n: "Barras - Hipótesis.csv", d: "Esfuerzos por hipótesis", req: true},
@@ -331,7 +413,7 @@ async function iniciarMotor() {
     py.runPython("import sys; sys.path.insert(0, '/motor')\nfrom motor_cirsoc import web");
     S.py = py; S.web = py.globals.get("web"); S.version = codigo.version;
     estadoMotor("Listo · " + codigo.version, "ok");
-    actualizarArchivos();
+    actualizarArchivos(); cargarOpciones();
   } catch (e) {
     console.error(e); estadoMotor("No se pudo cargar", "bad");
     $("#msg-import").textContent = "No se pudo cargar el motor de cálculo: " + (e.message || e) + ". Probá recargar la página.";
@@ -396,13 +478,14 @@ async function importar() {
 function habilitar() {
   const b = p => $(`.pasos [data-paso=${p}]`);
   b("datos").disabled = !S.res; b("combinaciones").disabled = !S.comb; b("control").disabled = !S.comb;
-  b("archivos").classList.toggle("hecho", !!S.res); b("datos").classList.toggle("hecho", !!S.comb); b("combinaciones").classList.toggle("hecho", !!S.comb); b("control").classList.toggle("hecho", !!S.ctrl);
+  b("archivos").classList.toggle("hecho", !!S.res); b("proyecto").classList.toggle("hecho", !!P.res); b("datos").classList.toggle("hecho", !!S.comb); b("combinaciones").classList.toggle("hecho", !!S.comb); b("control").classList.toggle("hecho", !!S.ctrl);
 }
 function ir(p) {
   S.paso = p;
   $$(".pasos button").forEach(b => b.setAttribute("aria-selected", b.dataset.paso === p));
   $$(".vista").forEach(v => v.classList.toggle("on", v.id === "v-" + p));
   if (p === "archivos" && S.res) dibujar();
+  if (p === "proyecto") dibujarPropuesta();
   if (p === "control") prepararControl();
   renderChips(); window.scrollTo({top: 0});
 }
@@ -679,6 +762,146 @@ function mostrarCtrl() {
   $$("#res-ctrl tr[data-b]").forEach(tr => tr.onclick = () => { const p = piezaDe(tr.dataset.b); if (p) { elegir(p); ir("archivos"); } });
 }
 
+/* ---------- proyecto y predimensionado ---------- */
+const P = {tipo: "galpon_metalico", res: null};
+const num = id => +String($(id).value).replace(",", ".");
+const lista = id => $(id).value.split(/[;\s]+/).map(x => +x.replace(",", ".")).filter(x => x > 0);
+function tipoProy() { return $("input[name=tipo]:checked").value; }
+function mostrarCamposTipo() { $$("[data-solo]").forEach(d => d.hidden = d.dataset.solo !== tipoProy()); }
+$$("input[name=tipo]").forEach(r => r.onchange = () => { mostrarCamposTipo(); renderChips(); });
+function datosProyecto() {
+  const t = tipoProy(), base = {tipo: t, localidad: $("#p-localidad").value};
+  if (t === "galpon_metalico") return {...base, luz: num("#g-luz"), largo: num("#g-largo"), altura_alero: num("#g-alero"), pendiente: num("#g-pend"), bases: $("#g-bases").value,
+    peso_cubierta: num("#g-cub"), sep_correas_max: num("#g-sepc"), exposicion: $("#g-expo").value, categoria_riesgo: $("#g-cat").value, cerrado: $("#g-cerr").value === "1"};
+  return {...base, uso: $("#e-uso").value, pisos: Math.round(num("#e-pisos")), altura_piso: num("#e-hp"), luces_x: lista("#e-lx"), luces_y: lista("#e-ly"), fc: num("#e-fc"),
+    q_adm: num("#e-qadm"), terminaciones: num("#e-term"), tabiques: num("#e-tab")};
+}
+function ponerDatos(d) {
+  const set = (id, v) => { if (v !== undefined && v !== null) $(id).value = Array.isArray(v) ? v.join("; ") : (typeof v === "boolean" ? (v ? "1" : "0") : v); };
+  if (d.tipo) { $$("input[name=tipo]").forEach(r => r.checked = r.value === d.tipo); mostrarCamposTipo(); }
+  set("#p-localidad", d.localidad);
+  const m = {luz: "#g-luz", largo: "#g-largo", altura_alero: "#g-alero", pendiente: "#g-pend", bases: "#g-bases", peso_cubierta: "#g-cub", sep_correas_max: "#g-sepc", exposicion: "#g-expo", categoria_riesgo: "#g-cat", cerrado: "#g-cerr",
+    uso: "#e-uso", pisos: "#e-pisos", altura_piso: "#e-hp", luces_x: "#e-lx", luces_y: "#e-ly", fc: "#e-fc", q_adm: "#e-qadm", terminaciones: "#e-term", tabiques: "#e-tab"};
+  for (const [k, id] of Object.entries(m)) set(id, d[k]);
+}
+function correrPredim(datos) { return JSON.parse(S.web.predimensionar(JSON.stringify(datos))); }
+$("#f-proy").addEventListener("submit", async e => {
+  e.preventDefault(); if (!S.web) { $("#msg-proy").textContent = "Esperá a que cargue el motor de cálculo."; return; }
+  $("#msg-proy").innerHTML = '<span class="cargando"></span> Calculando acciones y alternativas…'; await pausa();
+  try { const d = datosProyecto(); P.res = correrPredim(d); P.datos = d; $("#msg-proy").textContent = ""; mostrarPropuesta(); renderChips();
+    try { localStorage.setItem("cirsoc-proyecto", JSON.stringify(d)); } catch {}
+  } catch (er) { console.error(er); $("#msg-proy").textContent = "No se pudo: " + pyErr(er); }
+});
+const m2 = v => fmt(v, 2);
+const citaTxt = c => c ? `<span class="cita">${esc(c.texto)}</span>` : "";
+function medidor(r) { return `<b class="num">${fmt(r * 100, 0)} %</b><div class="medidor" title="${fmt(r * 100, 0)} %"><i class="${r > 0.9 ? "alto" : ""}" style="width:${Math.min(100, r * 100).toFixed(0)}%"></i></div>`; }
+function mostrarPropuesta() {
+  const R = P.res, el = $("#res-proy"); let h = "";
+  if (R.tipo === "galpon_metalico") {
+    const g = R.geometria, p = R.propuesta;
+    h += `<div class="titular">Pórticos ${esc(p.columna.nombre)} / ${esc(p.dintel.nombre)} cada ${m2(g.separacion_porticos)} m, correas ${esc(p.correa.perfil.nombre)}</div>
+    <p class="mut" style="margin-top:6px">${esc(R.emplazamiento.localidad)} · luz ${fmt(g.luz, 1)} m × largo ${fmt(g.largo, 1)} m · alero ${fmt(g.altura_alero, 2)} m · pendiente ${fmt(g.pendiente, 0)} % (${fmt(g.angulo, 1)}°)</p>
+    <div class="lamina"><div class="fig2"><svg id="svg-prop" role="img" aria-label="Esquema del pórtico y planta"></svg></div>
+      <div class="pie"><span>${g.porticos} pórticos</span><span>${g.correas_por_faldon} correas por faldón cada ${m2(g.separacion_correas)} m</span><span>Bases ${esc(R.datos.bases)}</span><span>Cruces en los paños 2 y ${g.porticos - 2}</span></div></div>
+    <div class="kpis"><div><b>${fmt(p.kg_m2, 1)} kg/m²</b><span>acero de pórticos y correas</span></div><div><b>${fmt(p.kg_total / 1000, 1)} t</b><span>acero total estimado</span></div>
+      <div><b>${fmt(p.verificacion_columna.cociente * 100, 0)} %</b><span>aprovechamiento de columna</span></div><div><b>${fmt(p.verificacion_dintel.cociente * 100, 0)} %</b><span>aprovechamiento de dintel</span></div></div>`;
+    const alts = R.alternativas.filter(a => a.kg_m2), max = Math.max(...alts.map(a => a.kg_m2));
+    h += `<div class="bloque"><h3>Separación entre pórticos: alternativas</h3><p class="sub">Peso de acero por m² de planta (pórticos + correas). Se propone la más liviana.</p><div class="barras-alt">` +
+      R.alternativas.map(a => a.kg_m2 ? `<div class="barra-alt ${Math.abs(a.separacion - g.separacion_porticos) < 1e-6 ? "opt" : ""}"><span>${m2(a.separacion)} m · ${esc(a.columna)}/${esc(a.dintel)}</span><span class="tr"><i style="width:${(a.kg_m2 / max * 100).toFixed(0)}%"></i></span><span class="num">${fmt(a.kg_m2, 1)}</span></div>`
+        : `<div class="barra-alt"><span>${m2(a.separacion)} m</span><span class="sub">${esc(a.error)}</span><span></span></div>`).join("") + `</div></div>`;
+    const vc = p.verificacion_columna, vd = p.verificacion_dintel, sv = p.servicio, c = p.correa;
+    h += `<div class="bloque"><h3>Verificaciones del predimensionado</h3><div class="scroll"><table class="stack"><thead><tr><th>Elemento y control</th><th class="num">Demanda</th><th class="num">Capacidad</th><th>Uso · combinación</th></tr></thead><tbody>
+      <tr><td><b>Columna ${esc(p.columna.nombre)}</b><br>Flexo-compresión ${citaTxt(R.citas_acero.interaccion)}</td><td class="num">N ${fmt(vc.N, 1)} kN<br>M ${fmt(vc.M, 1)} kN·m</td><td class="num">φPn ${fmt(vc.phiPn, 0)}<br>φMn ${fmt(vc.phiMn, 1)}</td><td>${medidor(vc.cociente)}<div class="sub">${esc(vc.combinacion)}</div></td></tr>
+      <tr><td><b>Dintel ${esc(p.dintel.nombre)}</b><br>Flexo-compresión ${citaTxt(R.citas_acero.interaccion)}</td><td class="num">N ${fmt(vd.N, 1)} kN<br>M ${fmt(vd.M, 1)} kN·m</td><td class="num">φPn ${fmt(vd.phiPn, 0)}<br>φMn ${fmt(vd.phiMn, 1)}</td><td>${medidor(vd.cociente)}<div class="sub">${esc(vd.combinacion)}</div></td></tr>
+      <tr><td><b>Pórtico</b><br>Desplazamiento del alero (0,6W) ${citaTxt({texto: "CIRSOC 301-2018, Tabla L.3.1"})}</td><td class="num">${fmt(sv.desplazamiento_alero * 1000, 0)} mm</td><td class="num">H/150 = ${fmt(sv.limite_alero * 1000, 0)} mm</td><td>${medidor(sv.desplazamiento_alero / sv.limite_alero)}<div class="sub">102-2025 Apéndice B</div></td></tr>
+      <tr><td><b>Pórtico</b><br>Flecha en cumbrera por Lr</td><td class="num">${fmt(sv.flecha_cumbrera_Lr * 1000, 0)} mm</td><td class="num">L/180 = ${fmt(sv.limite_Lr * 1000, 0)} mm</td><td>${medidor(sv.flecha_cumbrera_Lr / sv.limite_Lr)}</td></tr>
+      <tr><td><b>Correa ${esc(c.perfil.nombre)}</b><br>Flexión gravitatoria / levantamiento</td><td class="num">${fmt(c.Mu_gravitatorio, 2)} / ${fmt(c.Mu_levantamiento, 2)} kN·m</td><td class="num">${fmt(c.phiMn_gravitatorio, 2)} / ${fmt(c.phiMn_levantamiento, 2)}</td><td>${medidor(c.aprovechamiento)}<div class="sub">1,2D+1,6Lr · 0,9D+1,0W</div></td></tr>
+      </tbody></table></div>
+      <p class="sub">Reacciones por base: compresión ${fmt(p.reacciones_base.compresion?.valor, 1)} kN · horizontal ${fmt(p.reacciones_base.H?.valor, 1)} kN${p.reacciones_base.levantamiento ? ` · levantamiento ${fmt(p.reacciones_base.levantamiento.valor, 1)} kN (la fundación tiene que pesar más que eso)` : ""}.</p></div>`;
+  } else {
+    const p = R.propuesta, d = R.datos, cols = p.columnas;
+    const vmax = [...p.vigas_x, ...p.vigas_y].reduce((a, v) => v.h > a.h ? v : a);
+    h += `<div class="titular">Losa de ${fmt(p.losa.espesor * 100, 0)} cm, vigas hasta ${fmt(vmax.b * 100, 0)}×${fmt(vmax.h * 100, 0)} cm, columnas de ${cols.map(c => fmt(c.lado * 100, 0)).sort().filter((x, i, a) => a.indexOf(x) === i).join(", ")} cm</div>
+    <p class="mut" style="margin-top:6px">${esc(R.emplazamiento.localidad)} · ${esc(d.uso)} · ${d.pisos} pisos de ${fmt(d.altura_piso, 2)} m · zona sísmica ${R.emplazamiento.zona_sismica ?? "?"} · f'c ${d.fc} MPa</p>
+    <div class="lamina"><div class="fig2"><svg id="svg-prop" role="img" aria-label="Planta de estructura"></svg></div>
+      <div class="pie"><span>Planta tipo</span><span>Luces x: ${esc(d.luces_x.join(" · "))} m</span><span>Luces y: ${esc(d.luces_y.join(" · "))} m</span></div></div>
+    <div class="kpis"><div><b>${fmt(p.hormigon_m3_m2, 3)} m³/m²</b><span>hormigón por m² de planta</span></div>${cols.map(c => `<div><b>${fmt(c.lado * 100, 0)}×${fmt(c.lado * 100, 0)}</b><span>columna ${esc(c.tipo)} (${c.cantidad}) · zapata ${fmt(c.zapata_B, 2)} m</span></div>`).join("")}</div>`;
+    const maxA = Math.max(...R.alternativas.map(a => a.hormigon_m3_m2));
+    h += `<div class="bloque"><h3>Entrepiso: alternativas</h3><p class="sub">Hormigón de losa y vigas por m² de planta.</p><div class="barras-alt">` + R.alternativas.map((a, i) => `<div class="barra-alt ${i === 0 ? "opt" : ""}"><span>${esc(a.nombre)}</span><span class="tr"><i style="width:${(a.hormigon_m3_m2 / maxA * 100).toFixed(0)}%"></i></span><span class="num">${fmt(a.hormigon_m3_m2, 3)}</span></div><p class="sub" style="margin:0 0 4px">${esc(a.nota)} Espesor ${fmt(a.espesor * 100, 0)} cm. ${citaTxt(a.cita)}</p>`).join("") + `</div></div>`;
+    h += `<div class="bloque"><h3>Vigas</h3><div class="scroll"><table class="stack"><thead><tr><th>Dirección</th><th class="num">Luz</th><th>Condición</th><th class="num">h mín</th><th class="num">b × h adoptado</th></tr></thead><tbody>` +
+      [["x", p.vigas_x], ["y", p.vigas_y]].flatMap(([dir, vs]) => vs.map(v => `<tr><td>${dir}</td><td class="num">${fmt(v.luz, 2)} m</td><td>${esc(v.condicion)}</td><td class="num">${fmt(v.h_min * 100, 1)} cm</td><td class="num">${fmt(v.b * 100, 0)} × ${fmt(v.h * 100, 0)} cm</td></tr>`)).join("") + `</tbody></table></div><p class="cita">CIRSOC 201-2025, Tabla 9.3.1.1 · INPRES-CIRSOC 103 Parte II-2021, art. 2.2.1</p></div>`;
+    h += `<div class="bloque"><h3>Columnas y zapatas</h3><div class="scroll"><table class="stack"><thead><tr><th>Tipo</th><th class="num">Área trib.</th><th class="num">Pu</th><th class="num">Sección</th><th class="num">Pu/f'cAg</th><th class="num">Zapata</th></tr></thead><tbody>` +
+      cols.map(c => `<tr><td>${esc(c.tipo)} (${c.cantidad})</td><td class="num">${fmt(c.area_tributaria, 1)} m²</td><td class="num">${fmt(c.Pu_gravitatorio, 0)} kN</td><td class="num">${fmt(c.lado * 100, 0)}×${fmt(c.lado * 100, 0)}</td><td class="num">${fmt(c.nivel_axil, 2)}</td><td class="num">${fmt(c.zapata_B, 2)}×${fmt(c.zapata_B, 2)}×${fmt(c.zapata_h, 2)} m</td></tr>`).join("") +
+      `</tbody></table></div><p class="cita">CIRSOC 201-2025, Tabla 22.4.2.1 · INPRES-CIRSOC 103 Parte II-2021, art. 2.3.1 y 2.3.4.3.2 · CIRSOC 201-2025, art. 13.3.1.2</p></div>`;
+  }
+  h += `<div class="bloque"><h3>Acciones</h3><div class="scroll"><table class="stack"><thead><tr><th>Acción</th><th class="num">Valor</th><th>Fuente</th></tr></thead><tbody>` +
+    R.acciones.map(a => `<tr><td>${esc(a.nombre)}${a.nota ? `<br><span class="sub">${esc(a.nota)}</span>` : ""}</td><td class="num">${typeof a.valor === "number" ? fmt(a.valor, a.valor < 10 ? 3 : 1) : esc(a.valor)} ${esc(a.unidad)}</td><td>${citaTxt(a.cita)}</td></tr>`).join("") + `</tbody></table></div></div>`;
+  h += `<div class="bloque"><h3>Disposiciones para armar la estructura</h3><div class="disp">` + R.disposiciones.map(x => `<div><b>${esc(x.titulo)}</b>${esc(x.texto)}<br>${citaTxt(x.cita)}</div>`).join("") + `</div></div>`;
+  if (R.avisos.length) h += `<div class="avisos">` + R.avisos.map(a => `<div class="aviso"><span class="ico">!</span><span>${esc(a)}</span><span></span></div>`).join("") + `</div>`;
+  h += `<details class="ayuda"><summary>Supuestos del predimensionado</summary><ul>${R.supuestos.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>
+    <div class="fila" style="margin-top:20px"><button class="btn pri" id="b-mejorar">Pedirle al asistente que la mejore</button><button class="btn" data-ir="archivos">Siguiente: cargar el modelo de CYPE →</button></div>`;
+  el.innerHTML = h;
+  $("#b-mejorar").onclick = () => preguntar("Revisá esta propuesta como proyectista: ¿qué cambiarías para que la estructura sea más eficiente sin dejar de cumplir el CIRSOC? Probá alternativas con la herramienta y recomendame una.");
+  el.querySelector("[data-ir]").onclick = () => ir("archivos");
+  dibujarPropuesta();
+}
+let roProp = null;
+function dibujarPropuesta() {
+  const svg = $("#svg-prop"); if (!svg || !P.res) return;
+  const draw = () => {
+    const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+    const R = P.res; let h = "";
+    const txt = (x, y, t, a = "middle", cls = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" font-size="13" fill="currentColor" font-family="Barlow" ${cls}>${esc(t)}</text>`;
+    const cota = (x1, y1, x2, y2, t, off = 0) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mut)" stroke-width="1" marker-start="url(#fl)" marker-end="url(#fl)"/>` + txt((x1 + x2) / 2 + off, (y1 + y2) / 2 - 5, t);
+    h += `<defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 2L10 5L0 8z" fill="var(--mut)"/></marker></defs>`;
+    if (R.tipo === "galpon_metalico") {
+      const g = R.geometria, p = R.propuesta, ancho = W < 640 ? W : W * 0.58, pad = 78;
+      const k = Math.min((ancho - 2 * pad) / g.luz, (H - 90) / g.altura_cumbrera);
+      const X = x => pad + x * k + (ancho - 2 * pad - g.luz * k) / 2, Y = y => H - 40 - y * k;
+      const pts = [[0, 0], [0, g.altura_alero], [g.luz / 2, g.altura_cumbrera], [g.luz, g.altura_alero], [g.luz, 0]];
+      h += `<polyline points="${pts.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--acero)" stroke-width="5" stroke-linejoin="round"/>`;
+      const n = g.correas_por_faldon;
+      for (let i = 0; i < n; i++) for (const lado of [0, 1]) { const t = i / (n - 1), x = lado ? g.luz - t * g.luz / 2 : t * g.luz / 2, y = g.altura_alero + t * (g.altura_cumbrera - g.altura_alero); h += `<rect x="${(X(x) - 3).toFixed(1)}" y="${(Y(y) - 9).toFixed(1)}" width="6" height="7" fill="var(--ink)"/>`; }
+      const base = (x) => R.datos.bases === "empotradas" ? `<rect x="${X(x) - 10}" y="${Y(0)}" width="20" height="6" fill="var(--strong)"/>` : `<path d="M${X(x)} ${Y(0)} l-8 12 h16z" fill="none" stroke="var(--strong)" stroke-width="1.5"/>`;
+      h += base(0) + base(g.luz);
+      h += txt(X(0) - 8, Y(g.altura_alero / 2), p.columna.nombre, "end") + txt((X(g.luz / 4)), Y((g.altura_alero + g.altura_cumbrera) / 2) - 16, p.dintel.nombre);
+      h += cota(X(0), H - 14, X(g.luz), H - 14, `${fmt(g.luz, 2)} m`);
+      h += cota(X(g.luz) + 22, Y(0), X(g.luz) + 22, Y(g.altura_alero), `${fmt(g.altura_alero, 2)} m`, 26);
+      h += txt(X(g.luz / 2), Y(g.altura_cumbrera) - 10, `cumbrera ${fmt(g.altura_cumbrera, 2)} m`);
+      if (W >= 640) { // planta
+        const x0 = ancho + 10, w = W - x0 - 20, kp = Math.min(w / g.luz, (H - 70) / g.largo), px = x => x0 + (w - g.luz * kp) / 2 + x * kp, py = y => 30 + y * kp;
+        h += `<rect x="${px(0)}" y="${py(0)}" width="${g.luz * kp}" height="${g.largo * kp}" fill="none" stroke="var(--line)"/>`;
+        for (let i = 0; i < g.porticos; i++) { const y = py(i * g.separacion_porticos); h += `<line x1="${px(0)}" y1="${y}" x2="${px(g.luz)}" y2="${y}" stroke="var(--acero)" stroke-width="2.5"/>`; }
+        for (const i of [1, g.porticos - 3]) { if (i < 0 || i >= g.porticos - 1) continue; const y1 = py(i * g.separacion_porticos), y2 = py((i + 1) * g.separacion_porticos);
+          for (const [a, b] of [[0, g.luz / 2], [g.luz / 2, g.luz]]) h += `<path d="M${px(a)} ${y1}L${px(b)} ${y2}M${px(b)} ${y1}L${px(a)} ${y2}" stroke="var(--sel)" stroke-width="1.4"/>`; }
+        h += `<line x1="${px(g.luz / 2)}" y1="${py(0)}" x2="${px(g.luz / 2)}" y2="${py(g.largo)}" stroke="var(--mut)" stroke-dasharray="4 4"/>`;
+        h += txt(px(g.luz / 2), 18, `Planta: ${g.porticos} pórticos cada ${fmt(g.separacion_porticos, 2)} m`) + txt(px(g.luz / 2), py(g.largo) + 18, "cruces de arriostramiento en naranja");
+      }
+    } else {
+      const d = R.datos, p = R.propuesta, Lx = d.luces_x.reduce((a, b) => a + b, 0), Ly = d.luces_y.reduce((a, b) => a + b, 0), pad = 50;
+      const k = Math.min((W - 2 * pad) / Lx, (H - 2 * pad) / Ly), X = x => (W - Lx * k) / 2 + x * k, Y = y => (H - Ly * k) / 2 + y * k;
+      const xs = [0], ys = [0]; d.luces_x.forEach(l => xs.push(xs.at(-1) + l)); d.luces_y.forEach(l => ys.push(ys.at(-1) + l));
+      h += `<rect x="${X(0)}" y="${Y(0)}" width="${Lx * k}" height="${Ly * k}" fill="color-mix(in srgb,var(--horm) 10%,transparent)"/>`;
+      const vb = (v) => Math.max(3, v.b * k);
+      ys.forEach(y => h += `<line x1="${X(0)}" y1="${Y(y)}" x2="${X(Lx)}" y2="${Y(y)}" stroke="var(--horm)" stroke-width="${vb(p.vigas_x[0])}"/>`);
+      xs.forEach(x => h += `<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(Ly)}" stroke="var(--horm)" stroke-width="${vb(p.vigas_y[0])}"/>`);
+      const tipoCol = (i, j) => { const bx = i === 0 || i === xs.length - 1, by = j === 0 || j === ys.length - 1; return bx && by ? "esquina" : (bx || by ? "borde" : "interior"); };
+      xs.forEach((x, i) => ys.forEach((y, j) => { const c = p.columnas.find(c => c.tipo === tipoCol(i, j)); const s = Math.max(8, c.lado * k); h += `<rect x="${(X(x) - s / 2).toFixed(1)}" y="${(Y(y) - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="var(--ink)"/>`; }));
+      d.luces_x.forEach((l, i) => h += txt(X(xs[i] + l / 2), Y(0) - 12, `V ${fmt(p.vigas_x[i].b * 100, 0)}×${fmt(p.vigas_x[i].h * 100, 0)}`));
+      d.luces_y.forEach((l, j) => h += txt(X(0) - 12, Y(ys[j] + l / 2) + 4, `V ${fmt(p.vigas_y[j].b * 100, 0)}×${fmt(p.vigas_y[j].h * 100, 0)}`, "end"));
+      h += txt(X(Lx / 2), Y(Ly) + 26, `Losa e = ${fmt(p.losa.espesor * 100, 0)} cm · ${fmt(Lx, 2)} × ${fmt(Ly, 2)} m`);
+    }
+    svg.innerHTML = h;
+  };
+  roProp?.disconnect(); roProp = new ResizeObserver(draw); roProp.observe(svg); draw();
+}
+function cargarOpciones() {
+  const o = JSON.parse(S.web.opciones_diseno());
+  $("#p-localidad").innerHTML = o.localidades.map(l => `<option>${esc(l)}</option>`).join("");
+  $("#e-uso").innerHTML = o.usos.map(l => `<option>${esc(l)}</option>`).join("");
+  try { const d = JSON.parse(localStorage.getItem("cirsoc-proyecto") || "null"); if (d) ponerDatos(d); } catch {}
+}
+
 /* ---------- asistente ---------- */
 const BASE = `Ediciones vigentes (dic-2026): 101-2025 y 102-2025 (Res. SOP 11/2026); 104-2005 nieve; 108-2007 construcción; 103-I-2018 sismo general; 103-II-2021 hormigón sismorresistente; 103-III-2018 mampostería sismorresistente; 103-IV-2005 acero sismorresistente; 200-2024 y 201-2025 hormigón (base ACI 318-19); 301-2018 acero (base AISC 360-10); 302-2005 tubos; 303-2009 chapa conformada en frío; 304-2007 soldadura; 305-2007 bulones; 308-2007 barras circulares; 401 (julio 2015) geotecnia; 501-2007 mampostería; 501-E-2023 mampostería empírica (solo zona sísmica 0). Obsoletas, no usar: 201-2005, 301-2005, 101/102-2005, 103-II-2005.
 Criterios decididos por el ingeniero: combinaciones de 101-2025 con 1,0W en todos los materiales (no 1,5W de 301-2018 ni 1,6W de 501-2007). Si las cargas de viento vienen del generador de CYPE (que implementa 102-2005, nivel de servicio) se usan 1,6W y 0,8W; el plan es un módulo propio de viento 102-2025. CYPE sin análisis de 2º orden, por eso se superponen hipótesis. Sismo en hormigón: 103-II-2021 + resistencias de 201-2025, reportar ambos φ de corte (0,85 vs 0,75). Córdoba Capital: zona sísmica 1; nieve pg = 0,3 kN/m² (104 Tabla 1.3), pf mínimo = I·pg.
@@ -687,25 +910,41 @@ Reglas del motor: D siempre junta; las variables acompañantes pueden faltar (se
 Nieve 104-2005: pf = 0,7·Ce·Ct·I·pg; ps = Cs·pf. Viento 102-2025: p = q·G·Cp − qi·(GCpi), Kd incluido en q.
 Sismo 103-I-2018: zonas de Córdoba: Capital, Punilla, Colón, Santa María, Río Cuarto = 1; Cruz del Eje, Minas, Pocho, San Alberto, San Javier = 2; este provincial = 0. Combinaciones sísmicas 1,2D ± 1,0E + f1L + f2S y 0,9D ± 1,0E; E = EH ± EV, EV = γr·Ca/2·D.
 301-2018: φc = 0,85 y φv = 0,90 (difiere de AISC 360-10). Unidades del 301: MPa, cm, cm², cm³, kN, kN·m.`;
-const SISTEMA = `Sos el asistente del "Verificador CIRSOC", una página web que usa un ingeniero civil de Córdoba (Argentina) para revisar estructuras calculadas en CYPE 3D con los reglamentos CIRSOC vigentes. No es programador: hablale como un colega ingeniero.
-Cómo responder:
-- Español rioplatense (vos), claro y breve: hasta ~180 palabras salvo que pida detalle. Viñetas cortas cuando ayuden. Sin títulos grandes.
-- Números del modelo: obtenelos SIEMPRE con las herramientas; nunca los inventes. Decí de qué pieza, barra y combinación salen, con unidades (kN, kN·m; N positivo = tracción).
-- Normativa: citá reglamento, edición y artículo (p.ej. "CIRSOC 101-2025, art. 2.3.2"). Usá solo ediciones vigentes. Si no estás seguro de un número de artículo o de un valor, decilo y sugerí confirmarlo en el PDF.
-- Hoy el programa importa, combina, calcula envolventes y compara con CYPE. Todavía NO verifica resistencia de secciones (es el próximo paso del desarrollo). Si te piden una verificación, podés orientar con el procedimiento del reglamento y una estimación propia, aclarando que es tuya y no del motor.
-- Si pregunta cómo hacer algo en la página, guialo por los pasos: 1 Archivos y modelo, 2 Datos del proyecto, 3 Combinaciones y esfuerzos, 4 Control con CYPE. Podés resaltar una pieza en el dibujo con la herramienta seleccionar_pieza.
+const SISTEMA = `Sos un ingeniero estructural senior que trabaja codo a codo con un ingeniero civil de Córdoba (Argentina) dentro del "Verificador CIRSOC", una herramienta para DISEÑAR estructuras según los reglamentos CIRSOC vigentes y después verificarlas sobre el modelo de CYPE. Tu trabajo es proponer diseños: elegir el sistema estructural, la geometría, las luces, las separaciones y las secciones que hagan la estructura más eficiente (menos acero u hormigón, fundaciones más chicas, obra más simple) sin dejar de cumplir el reglamento.
+Cómo trabajar:
+- Sé proactivo: cuando te pidan opinión o mejoras, probá alternativas concretas con la herramienta predimensionar (cambiando un parámetro por vez: separación, pendiente, bases, altura, grilla de columnas, f'c, tipo de losa), compará los números (kg/m², m³/m², aprovechamientos, deformaciones) y recomendá UNA con su justificación. Si conviene, aplicala al formulario con aplicar_al_formulario para que el usuario la vea.
+- Explicá el porqué estructural (qué gobierna: viento, levantamiento, deformación, axil, punzonado) y qué disposiciones constructivas pide el reglamento.
+- Citá reglamento, edición y artículo (p.ej. "CIRSOC 201-2025, Tabla 9.3.1.1"). Usá solo ediciones vigentes. Si no estás seguro de un artículo o valor, decilo y sugerí confirmarlo en el PDF.
+- Distinguí lo que exige el reglamento de lo que es criterio de predimensionado (las herramientas lo marcan).
+- Números: salen SIEMPRE de las herramientas; nunca los inventes.
+- Español rioplatense (vos), directo, como un colega. Hasta ~220 palabras salvo que pidan detalle; viñetas cortas; sin títulos grandes.
+- No expliques cómo se usa la página salvo que te lo pregunten.
+- Cuando ya hay modelo de CYPE importado, también podés analizar sus esfuerzos con las herramientas del modelo y comparar con la propuesta.
 Base de conocimiento del proyecto (valores de consulta, armados a partir de los PDFs oficiales):
 ${BASE}`;
 function estadoPagina() {
   const R = S.res;
-  return `[Estado de la página: paso actual "${S.paso}". ` + (R ? `Modelo "${R.obra}" importado (${R.conteos.piezas} piezas, ${R.conteos.hipotesis} hipótesis). ` : "Sin modelo importado todavía. ") +
+  return `[Estado de la página: paso actual "${S.paso}". ` + `Formulario del proyecto: ${JSON.stringify(datosProyecto())}. ` + (P.res ? "Hay una propuesta calculada (herramienta ver_propuesta). " : "Todavía no se calculó la propuesta. ") + (R ? `Modelo "${R.obra}" importado (${R.conteos.piezas} piezas, ${R.conteos.hipotesis} hipótesis). ` : "Sin modelo importado todavía. ") +
     `Archivos cargados: ${[...S.archivos.values()].map(f => f.name).join(", ") || "ninguno"}. ` +
     (S.comb ? `Combinaciones generadas: ${S.comb.combinaciones.length}, viento ${S.comb.viento}, f1 = ${S.comb.f1}. ` : "Combinaciones sin generar. ") +
     (S.ctrl ? "Control con CYPE ejecutado. " : "") + (S.sel ? `Pieza seleccionada: ${S.sel}.` : "") + "]";
 }
 const sinModelo = () => { throw new Error("Todavía no hay un modelo importado"); };
 const sinComb = () => { throw new Error("Todavía no se generaron las combinaciones (paso 2)"); };
+const resumenPropuesta = R => R.tipo === "galpon_metalico"
+  ? {tipo: R.tipo, geometria: R.geometria, columna: R.propuesta.columna.nombre, dintel: R.propuesta.dintel.nombre, correa: R.propuesta.correa.perfil.nombre, kg_m2: R.propuesta.kg_m2, kg_total: R.propuesta.kg_total,
+     verificacion_columna: R.propuesta.verificacion_columna, verificacion_dintel: R.propuesta.verificacion_dintel, correa_detalle: {aprovechamiento: R.propuesta.correa.aprovechamiento, luz: R.propuesta.correa.luz, separacion: R.propuesta.correa.separacion},
+     servicio: R.propuesta.servicio, reacciones_base: R.propuesta.reacciones_base, alternativas_separacion: R.alternativas, acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos}
+  : {tipo: R.tipo, datos: R.datos, losa: R.propuesta.losa.espesor, vigas_x: R.propuesta.vigas_x.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})), vigas_y: R.propuesta.vigas_y.map(v => ({luz: v.luz, b: v.b, h: v.h, condicion: v.condicion})),
+     columnas: R.propuesta.columnas, hormigon_m3_m2: R.propuesta.hormigon_m3_m2, alternativas_entrepiso: R.alternativas.map(a => ({nombre: a.nombre, espesor: a.espesor, hormigon_m3_m2: a.hormigon_m3_m2})), acciones: R.acciones.map(a => `${a.nombre}: ${a.valor} ${a.unidad} [${a.cita.texto}]`), avisos: R.avisos};
+const PARAMS_DESC = "Galpón (tipo galpon_metalico): localidad, luz, largo, altura_alero, pendiente (%), bases (articuladas|empotradas), peso_cubierta (kN/m²), sep_correas_max (m), exposicion (B|C|D), categoria_riesgo (I-IV), cerrado (bool), separaciones (lista de m a probar). Edificio (tipo edificio_hormigon): localidad, uso, pisos, altura_piso, luces_x (lista m), luces_y (lista m), fc, fy, q_adm (kPa), terminaciones, tabiques. Lo que no pases se toma del formulario actual.";
 const HERR = [
+  {name: "ver_propuesta", description: "Propuesta de predimensionado que está en pantalla: geometría, secciones, aprovechamientos, deformaciones, alternativas, acciones con citas y avisos. Sin argumentos.", inputSchema: {type: "object", properties: {}},
+    execute: () => P.res ? {...resumenPropuesta(P.res), disposiciones: P.res.disposiciones.map(d => `${d.titulo}: ${d.texto} [${d.cita.texto}]`), supuestos: P.res.supuestos} : {estado: "Todavía no se calculó ninguna propuesta", formulario: datosProyecto()}},
+  {name: "predimensionar", description: "Corre el predimensionado del motor con los datos del formulario modificados por 'cambios', SIN tocar la pantalla. Sirve para probar alternativas y compararlas. " + PARAMS_DESC, inputSchema: {type: "object", properties: {cambios: {type: "object", description: "Parámetros a cambiar respecto del formulario"}}, required: ["cambios"]},
+    execute: ({cambios}) => { S.web || sinModelo(); const base = datosProyecto(); const d = {...base, ...(cambios || {})}; if (cambios?.tipo && cambios.tipo !== base.tipo) Object.assign(d, cambios); try { return {datos_usados: d, resultado: resumenPropuesta(correrPredim(d))}; } catch (e) { throw new Error(pyErr(e)); } }},
+  {name: "aplicar_al_formulario", description: "Pone valores en el formulario del proyecto y recalcula la propuesta en pantalla, para mostrarle al usuario la alternativa que recomendás. " + PARAMS_DESC, inputSchema: {type: "object", properties: {cambios: {type: "object"}}, required: ["cambios"]},
+    execute: ({cambios}) => { ponerDatos(cambios || {}); const d = datosProyecto(); P.res = correrPredim(d); P.datos = d; mostrarPropuesta(); if (S.paso !== "proyecto") ir("proyecto"); return {ok: true, resultado: resumenPropuesta(P.res)}; }},
   {name: "resumen_modelo", description: "Resumen del modelo importado: obra, conteos, secciones, materiales, hipótesis con su tipo, avisos del importador y parámetros del proyecto.", inputSchema: {type: "object", properties: {}},
     execute: () => { const R = S.res || sinModelo(); return {obra: R.obra, programa: R.programa, conteos: R.conteos, secciones: R.secciones, materiales: R.materiales, hipotesis: R.hipotesis.map(h => `${h.nombre}: ${S.params?.tipos_hipotesis?.[h.nombre] || h.tipo}`), avisos: R.avisos, parametros: S.params ? {f1: S.params.f1, viento: S.params.viento, excluyentes: S.params.tipos_excluyentes} : "sin generar", combinaciones_por_formula: S.comb?.por_formula}; }},
   {name: "ver_pieza", description: "Datos de una pieza (sección, material, longitud, barras) y su envolvente de esfuerzos (máximo y mínimo de N, Vy, Vz, Mt, My, Mz con la combinación, barra y posición).", inputSchema: {type: "object", properties: {nombre: {type: "string", description: "Nombre de la pieza, p.ej. N6/N8"}}, required: ["nombre"]},
@@ -741,9 +980,13 @@ function md(t) {
 function burbuja(rol, html) { const d = document.createElement("div"); d.className = "msg " + rol; d.innerHTML = html; $("#msgs").append(d); $("#msgs").scrollTop = 1e9; return d; }
 function renderChips() {
   let c;
-  if (!S.res) c = ["¿Qué archivos tengo que exportar de CYPE y cómo?", "¿Qué hace este verificador y qué no hace todavía?"];
-  else if (!S.comb) c = ["Explicame los avisos del importador", "¿Las cargas de viento son de servicio o últimas? ¿Qué elijo?", "¿Qué significa f1 y cuál corresponde acá?"];
-  else if (!S.ctrl) c = ["¿Cuál es la pieza más comprimida y en qué combinación?", "¿Qué combinación gobierna el momento de las vigas del pórtico?", "¿Por qué hay tantas combinaciones de la fórmula 4?"];
+  if (S.paso === "proyecto" || !S.res) {
+    const g = tipoProy() === "galpon_metalico";
+    c = !P.res ? (g ? ["¿Qué luz y separación de pórticos me conviene para este galpón?", "¿Bases articuladas o empotradas?"] : ["¿Qué grilla de columnas me conviene para este edificio?", "¿Losa con vigas o placa plana?"])
+      : (g ? ["¿Cómo lo hago más liviano?", "Compará bases articuladas y empotradas", "¿Qué gobierna el diseño y por qué?", "¿Conviene otra pendiente o altura?"]
+           : ["¿Cómo bajo el consumo de hormigón?", "Proponé una grilla de columnas más eficiente", "¿Qué gobierna las columnas?", "¿Qué pide el 103-II para este edificio?"]);
+  } else if (!S.comb) c = ["Explicame los avisos del importador", "¿Las cargas de viento son de servicio o últimas? ¿Qué elijo?"];
+  else if (!S.ctrl) c = ["¿Qué piezas están sobredimensionadas o al límite?", "¿Cuál es la pieza más comprimida y en qué combinación?", "Compará el modelo de CYPE con la propuesta de predimensionado"];
   else c = ["¿Es aceptable la diferencia con CYPE?", "¿Qué falta para verificar las secciones?"];
   $("#chips").innerHTML = S.sample === null ? "" : c.map(t => `<button>${esc(t)}</button>`).join("");
   $$("#chips button").forEach(b => b.onclick = () => preguntar(b.textContent));
@@ -774,8 +1017,8 @@ async function preguntar(texto) {
 $("#as-form").addEventListener("submit", e => { e.preventDefault(); preguntar($("#as-in").value); });
 $("#as-in").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); preguntar($("#as-in").value); } });
 
-burbuja("a", md("Hola. Arrastrá los archivos de CYPE 3D a la izquierda (o probá con el ejemplo) y te ayudo a revisar el modelo, las combinaciones y el control con CYPE. Podés preguntarme también por el reglamento."));
-actualizarArchivos(); renderChips();
+burbuja("a", md("Contame qué vas a proyectar: completá los datos a la izquierda y tocá **Proponer estructura**. Con eso te propongo cómo armarla, busco la alternativa más eficiente y te digo qué pide el CIRSOC en cada parte."));
+actualizarArchivos(); renderChips(); window.__herr = HERR; // para pruebas automáticas
 iniciarMotor();
 (async () => {
   for (let i = 0; i < 50 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 100));

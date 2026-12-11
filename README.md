@@ -44,6 +44,26 @@ está en `motor_cirsoc/web.py` y se prueba en `tests/test_web.py`. El IFC se lee
 con un lector STEP propio en Python puro (`importadores/ifc_step.py`), sin
 ifcopenshell, para que corra igual en el escritorio y en el navegador.
 
+### Etapa 1: proyecto y predimensionado
+
+Antes de cargar el modelo, la página pide los datos del proyecto (tipo,
+localidad, luces, alturas, uso) y el paquete `motor_cirsoc.diseno` propone la
+estructura con las ediciones vigentes:
+
+- **Galpón metálico** (`diseno/galpon.py`): acciones por 101-2025, viento por
+  102-2025 y nieve por 104-2005; correas C y pórticos IPE resueltos con un
+  pórtico plano (`diseno/portico.py`) y verificados por 301-2018 (H.1.1,
+  E.3, F.2, Tabla L.3.1). Prueba varias separaciones entre pórticos y propone
+  la de menor kg/m². Da disposiciones (arriostramientos, tensores, riostras,
+  esbeltez, bases) con su artículo.
+- **Edificio de HºAº** (`diseno/edificio.py`): losas, vigas, columnas y zapatas
+  por 201-2025 (Tablas 7.3.1.1, 8.3.1.1, 9.3.1.1, 22.4.2.1) y límites de
+  103-II-2021; compara losa con vigas contra placa plana.
+
+El asistente de la página usa esas mismas funciones como herramientas: prueba
+alternativas, compara números y aplica la recomendada al formulario. Pruebas en
+`tests/test_diseno.py`.
+
 ## Instalación
 
 ```bash

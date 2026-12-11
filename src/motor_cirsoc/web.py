@@ -222,3 +222,29 @@ def comparar(ruta_csv: str, tolerancia: float = 0.002) -> str:
 
 def modelo_json() -> str:
     return _modelo().model_dump_json(indent=1)
+
+
+# --------------------------------------------------------------------------- diseño (antes del modelo)
+
+
+def opciones_diseno() -> str:
+    from .diseno.edificio import USOS
+    from .diseno.ubicacion import LOCALIDADES
+
+    return json.dumps({"localidades": list(LOCALIDADES), "usos": list(USOS)}, ensure_ascii=False)
+
+
+def predimensionar(datos_json: str) -> str:
+    """{"tipo": "galpon_metalico" | "edificio_hormigon", ...datos}: predimensionado y disposiciones."""
+    from dataclasses import fields
+
+    from .diseno import edificio, galpon
+
+    d = json.loads(datos_json)
+    tipo = d.pop("tipo")
+    mod, cls = (galpon, galpon.DatosGalpon) if tipo == "galpon_metalico" else (edificio, edificio.DatosEdificio)
+    nombres = {f.name for f in fields(cls)}
+    datos = cls(**{k: v for k, v in d.items() if k in nombres})
+    r = mod.predimensionar(datos)
+    _estado["diseno"] = r
+    return json.dumps(r, ensure_ascii=False, default=str)
