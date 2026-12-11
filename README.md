@@ -26,6 +26,24 @@ elemento con el reglamento de su material, citando artículo y edición.
   que calculó CYPE.
 - Planilla Excel de parámetros (tipos de acción, f1, nivel del viento, materiales).
 
+## Interfaz web (sin instalar nada)
+
+`web/index.html` es una página que corre **este mismo motor** dentro del
+navegador con [Pyodide](https://pyodide.org) (Python compilado a WebAssembly):
+se arrastran los archivos de CYPE, se ve la estructura en 3D, se completan los
+datos del proyecto (lo que antes iba en la planilla Excel), se generan las
+combinaciones y envolventes y se compara con CYPE. Incluye un asistente con
+Claude que consulta el modelo con herramientas y responde dudas normativas.
+
+```bash
+python web/build.py   # arma web/dist: index.html + motor.json (código de src/) + ejemplo Galpón Diego
+```
+
+`web/dist` se publica como artifact de Claude. La lógica que la página llama
+está en `motor_cirsoc/web.py` y se prueba en `tests/test_web.py`. El IFC se lee
+con un lector STEP propio en Python puro (`importadores/ifc_step.py`), sin
+ifcopenshell, para que corra igual en el escritorio y en el navegador.
+
 ## Instalación
 
 ```bash

@@ -10,3 +10,4 @@ dist/
 !tests/datos/**/*.json
 *.xlsx
 ~$*
+web/dist/

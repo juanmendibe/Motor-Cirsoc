@@ -1,5 +1,8 @@
 """Lectura del IFC4 que exporta CYPE 3D (BIMserver.center > Compartir).
 
+Usa el lector propio `ifc_step` (Python puro), para que el mismo código corra
+en el escritorio y en la interfaz web (Pyodide).
+
 Lo que se toma del IFC (muestra Galpón Diego, CYPE 3D 2027.a):
 - piezas IfcBeam / IfcColumn / IfcMember, con nombre "Pieza (N2/N4) (IPN 220)":
   los nudos extremos salen del nombre y permiten cruzar con las barras del CSV;
@@ -17,11 +20,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-import ifcopenshell
-import ifcopenshell.util.element as ue
-import ifcopenshell.util.unit as uu
-
 from ...modelo import Material, Procedencia, Seccion, TipoMaterial
+from ..ifc_step import ArchivoIfc
 
 PATRON_PIEZA = re.compile(r"^\s*Pieza\s*\(\s*([^)/]+?)\s*/\s*([^)]+?)\s*\)\s*(?:\((.*)\))?\s*$")
 
@@ -157,8 +157,8 @@ def _rectangulo(pts: list[tuple[float, float]]) -> tuple[Optional[float], Option
     return None, None
 
 
-def _fabricacion(elemento, categoria: Optional[str]) -> Optional[str]:
-    psets = ue.get_psets(elemento)
+def _fabricacion(f: ArchivoIfc, elemento, categoria: Optional[str]) -> Optional[str]:
+    psets = f.psets(elemento)
     metodo = psets.get("set_SteelSectionCharacteristics", {}).get("FabricationMethod")
     if isinstance(metodo, (list, tuple)):
         metodo = metodo[0] if metodo else None
@@ -171,16 +171,17 @@ def _fabricacion(elemento, categoria: Optional[str]) -> Optional[str]:
 
 def leer_ifc(ruta: str | Path) -> ResultadoIfc:
     ruta = Path(ruta)
-    f = ifcopenshell.open(str(ruta))
-    escala = uu.calculate_unit_scale(f)  # unidades de longitud del archivo -> m
+    f = ArchivoIfc.abrir(ruta)
+    escala = f.escala_longitud()  # unidades de longitud del archivo -> m
     res = ResultadoIfc()
     apps = f.by_type("IfcApplication")
     if apps:
         res.programa = f"{apps[0].ApplicationFullName} {apps[0].Version}"
 
-    for e in f.by_type("IfcElement"):
-        if e.is_a() not in ("IfcBeam", "IfcColumn", "IfcMember"):
-            continue
+    elementos = sorted(
+        (e for t in ("IfcBeam", "IfcColumn", "IfcMember") for e in f.by_type(t)), key=lambda e: e.id()
+    )
+    for e in elementos:
         ref = Procedencia(origen=ORIGEN, archivo=str(ruta), referencia=f"#{e.id()} {e.is_a()}")
         m = PATRON_PIEZA.match(e.Name or "")
         if not m:
@@ -188,7 +189,7 @@ def leer_ifc(ruta: str | Path) -> ResultadoIfc:
             continue
         nudo_i, nudo_f, nombre_perfil = m.group(1), m.group(2), m.group(3)
 
-        mat_ifc = ue.get_material(e)
+        mat_ifc = f.material(e)
         material = None
         categoria = None
         if mat_ifc is not None and mat_ifc.is_a("IfcMaterial"):
@@ -201,7 +202,7 @@ def leer_ifc(ruta: str | Path) -> ResultadoIfc:
         perfil = _perfil(e)
         if perfil is not None:
             nombre_sec = nombre_perfil or perfil.ProfileName or ""
-            fabric = _fabricacion(e, categoria)
+            fabric = _fabricacion(f, e, categoria)
             seccion = _seccion_desde_perfil(perfil, nombre_sec, fabric, escala, ref)
             if not seccion.nombre and seccion.forma == "rectangular":
                 b, h = seccion.dimensiones["b"], seccion.dimensiones["h"]
@@ -210,7 +211,7 @@ def leer_ifc(ruta: str | Path) -> ResultadoIfc:
             res.avisos.append(f"IFC {e.Name}: no se encontró el perfil extruido")
 
         longitud = None
-        q = ue.get_psets(e)
+        q = f.psets(e)
         for pset in q.values():
             if "Length" in pset and isinstance(pset["Length"], (int, float)):
                 longitud = pset["Length"] * escala

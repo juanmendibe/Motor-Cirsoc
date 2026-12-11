@@ -13,17 +13,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill
-from openpyxl.worksheet.datavalidation import DataValidation
 from pydantic import BaseModel, Field
 
 from .modelo import Modelo, Procedencia, TipoAccion
 
 TIPOS_VALIDOS = [t.value for t in TipoAccion if t != TipoAccion.DESCONOCIDA]
-ENCABEZADO = Font(bold=True, color="FFFFFF")
-FONDO = PatternFill("solid", fgColor="1F4E78")
-EDITABLE = PatternFill("solid", fgColor="FFF2CC")
+# openpyxl se importa dentro de las funciones de la planilla: la interfaz web
+# (Pyodide) usa ParametrosProyecto y aplicar() sin necesitar openpyxl.
 
 
 class ParametrosProyecto(BaseModel):
@@ -62,6 +58,11 @@ _FILAS_PROYECTO = [
 
 
 def generar_planilla(modelo: Modelo, ruta: str | Path, viento_sugerido: Optional[str] = None) -> None:
+    from openpyxl import Workbook
+    from openpyxl.styles import PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    EDITABLE = PatternFill("solid", fgColor="FFF2CC")
     wb = Workbook()
     ws = wb.active
     ws.title = "Proyecto"
@@ -102,13 +103,17 @@ def generar_planilla(modelo: Modelo, ruta: str | Path, viento_sugerido: Optional
 
 
 def _encabezado(ws, titulos: list[str]) -> None:
+    from openpyxl.styles import Font, PatternFill
+
     ws.append(titulos)
     for c in ws[1]:
-        c.font = ENCABEZADO
-        c.fill = FONDO
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor="1F4E78")
 
 
 def leer_planilla(ruta: str | Path) -> ParametrosProyecto:
+    from openpyxl import load_workbook
+
     wb = load_workbook(ruta, data_only=True)
     p = ParametrosProyecto()
     if "Proyecto" in wb.sheetnames:
